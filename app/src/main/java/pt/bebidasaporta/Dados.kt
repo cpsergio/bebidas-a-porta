@@ -1,0 +1,149 @@
+package pt.bebidasaporta
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.util.Locale
+
+data class Produto(val id: String, val nome: String, val categoria: String, val preco: Double)
+
+data class Zona(val nome: String, val taxa: Double, val tempo: String)
+
+data class Catalogo(
+    val produtos: List<Produto>,
+    val zonas: List<Zona>,
+    val minimo: Double,
+    val gratis: Double,
+    val horario: String,
+    val contacto: String,
+    val aberto: Boolean
+) {
+    companion object {
+        fun parse(txt: String): Catalogo {
+            val o = JSONObject(txt)
+            if (o.has("erro")) throw IOException(o.getString("erro"))
+            val ps = o.getJSONArray("produtos")
+            val zs = o.getJSONArray("zonas")
+            val c = o.getJSONObject("config")
+            return Catalogo(
+                produtos = (0 until ps.length()).map { i ->
+                    val p = ps.getJSONObject(i)
+                    Produto(p.getString("id"), p.getString("nome"), p.optString("categoria", "Outros"), p.getDouble("preco"))
+                },
+                zonas = (0 until zs.length()).map { i ->
+                    val z = zs.getJSONObject(i)
+                    Zona(z.getString("nome"), z.getDouble("taxa"), z.optString("tempo", ""))
+                },
+                minimo = c.optDouble("minimo", 0.0),
+                gratis = c.optDouble("gratis", 999999.0),
+                horario = c.optString("horario", ""),
+                contacto = c.optString("contacto", ""),
+                aberto = c.optBoolean("aberto", true)
+            )
+        }
+
+        fun exemplo() = Catalogo(
+            produtos = listOf(
+                Produto("sb20", "Super Bock mini 6×20 cl", "Cervejas", 5.49),
+                Produto("vtto", "Vinho tinto Douro 75 cl", "Vinhos", 7.90),
+                Produto("gin", "Gin 70 cl", "Destilados", 22.50),
+                Produto("ton", "Água tónica 4×20 cl", "Sem álcool", 3.20),
+                Produto("gelo", "Gelo 2 kg", "Extras", 1.99)
+            ),
+            zonas = listOf(
+                Zona("Zona 1 · até 3 km", 2.5, "20–30 min"),
+                Zona("Zona 2 · 3 a 6 km", 4.0, "30–40 min"),
+                Zona("Zona 3 · 6 a 10 km", 6.0, "40–55 min")
+            ),
+            minimo = 15.0, gratis = 50.0, horario = "21h–5h", contacto = "937 756 659", aberto = true
+        )
+    }
+}
+
+data class Encomenda(
+    val numero: String,
+    val data: String,
+    val estado: String,
+    val nome: String,
+    val telemovel: String,
+    val morada: String,
+    val zona: String,
+    val produtos: String,
+    val total: Double,
+    val pagamento: String,
+    val obs: String
+) {
+    val seq: Int get() = numero.filter { it.isDigit() }.toIntOrNull() ?: 0
+
+    companion object {
+        fun parseLista(txt: String): List<Encomenda> {
+            val o = JSONObject(txt)
+            if (o.has("erro")) throw IOException(o.getString("erro"))
+            val a = o.getJSONArray("encomendas")
+            return (0 until a.length()).map { i ->
+                val e = a.getJSONObject(i)
+                Encomenda(
+                    numero = e.optString("numero"), data = e.optString("data"), estado = e.optString("estado"),
+                    nome = e.optString("nome"), telemovel = e.optString("telemovel"), morada = e.optString("morada"),
+                    zona = e.optString("zona"), produtos = e.optString("produtos"), total = e.optDouble("total", 0.0),
+                    pagamento = e.optString("pagamento"), obs = e.optString("obs")
+                )
+            }
+        }
+    }
+}
+
+fun eur(v: Double): String = String.format(Locale("pt", "PT"), "%.2f €", v)
+
+fun cod(s: String): String = URLEncoder.encode(s, "UTF-8")
+
+object Api {
+    val configurado: Boolean get() = BuildConfig.URL_ENCOMENDAS.startsWith("https://")
+
+    suspend fun get(query: String): String = withContext(Dispatchers.IO) {
+        pedir(BuildConfig.URL_ENCOMENDAS + "?" + query, null)
+    }
+
+    suspend fun post(o: JSONObject): String = withContext(Dispatchers.IO) {
+        pedir(BuildConfig.URL_ENCOMENDAS, o.toString())
+    }
+
+    // O Apps Script responde com um redirecionamento; seguimo-lo à mão (sempre com GET).
+    private fun pedir(inicio: String, corpo: String?): String {
+        if (!configurado) throw IOException("App ainda não ligada ao servidor.")
+        var url = inicio
+        var body = corpo
+        repeat(6) {
+            val c = URL(url).openConnection() as HttpURLConnection
+            try {
+                c.instanceFollowRedirects = false
+                c.connectTimeout = 15000
+                c.readTimeout = 30000
+                val b = body
+                if (b != null) {
+                    c.requestMethod = "POST"
+                    c.doOutput = true
+                    c.setRequestProperty("Content-Type", "text/plain;charset=utf-8")
+                    c.outputStream.use { it.write(b.toByteArray(Charsets.UTF_8)) }
+                }
+                val code = c.responseCode
+                if (code in 300..399) {
+                    val loc = c.getHeaderField("Location") ?: throw IOException("Resposta inválida do servidor.")
+                    url = URL(URL(url), loc).toString()
+                    body = null
+                } else if (code >= 400) {
+                    throw IOException("Erro do servidor ($code).")
+                } else {
+                    return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                }
+            } finally {
+                c.disconnect()
+            }
+        }
+        throw IOException("Demasiados redirecionamentos.")
+    }
+}

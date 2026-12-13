@@ -1,0 +1,220 @@
+// Servidor das apps "Bebidas à porta" (cliente) e "Loja" (dono).
+// Guarda tudo nesta folha Google: Encomendas, Produtos, Zonas e Config.
+//
+// 1) Altera as 3 linhas abaixo.
+// 2) Corre a função "configurar" uma vez (menu Executar) para criar as folhas.
+// 3) Implementar > Nova implementação > Aplicação Web (Executar como: Eu; Acesso: Qualquer pessoa).
+
+const TOKEN_LOJA = 'MUDA-ESTE-CODIGO';     // código secreto para entrar na app Loja
+const WHATSAPP_LOJA = '+351937756659';      // recebe os avisos de encomenda
+const CALLMEBOT_APIKEY = '';                // APIKEY do CallMeBot (vazio = sem WhatsApp)
+
+const FUSO = 'Europe/Lisbon';
+const COLUNAS = ['Data', 'N.º', 'Estado', 'Nome', 'Telemóvel', 'Morada', 'Zona',
+  'Produtos', 'Subtotal €', 'Entrega €', 'Total €', 'Pagamento', 'Obs.', 'Maior de 18'];
+const ESTADOS = ['Nova', 'Aceite', 'A caminho', 'Entregue', 'Cancelada'];
+const PAGAMENTOS = ['MB WAY', 'Multibanco (TPA)', 'Dinheiro'];
+
+// ---------- Preparação (correr uma vez) ----------
+function configurar() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  criar(ss, 'Encomendas', [COLUNAS]);
+  criar(ss, 'Produtos', [
+    ['ID', 'Nome', 'Categoria', 'Preço €', 'Ativo'],
+    ['sb20', 'Super Bock mini 6×20 cl', 'Cervejas', 5.49, 'sim'],
+    ['sg33', 'Sagres lata 33 cl', 'Cervejas', 1.29, 'sim'],
+    ['hk24', 'Heineken 24×33 cl', 'Cervejas', 21.90, 'sim'],
+    ['vtto', 'Vinho tinto Douro 75 cl', 'Vinhos', 7.90, 'sim'],
+    ['vvrd', 'Vinho verde 75 cl', 'Vinhos', 5.50, 'sim'],
+    ['esp', 'Espumante bruto 75 cl', 'Vinhos', 9.90, 'sim'],
+    ['gin', 'Gin 70 cl', 'Destilados', 22.50, 'sim'],
+    ['vod', 'Vodka 70 cl', 'Destilados', 16.90, 'sim'],
+    ['whi', 'Whisky 70 cl', 'Destilados', 24.90, 'sim'],
+    ['ton', 'Água tónica 4×20 cl', 'Sem álcool', 3.20, 'sim'],
+    ['cola', 'Cola lata 33 cl', 'Sem álcool', 1.10, 'sim'],
+    ['agua', 'Água 1,5 L', 'Sem álcool', 0.79, 'sim'],
+    ['gelo', 'Gelo 2 kg', 'Extras', 1.99, 'sim'],
+    ['snk', 'Batatas fritas 150 g', 'Extras', 1.79, 'sim']
+  ]);
+  criar(ss, 'Zonas', [
+    ['Zona', 'Taxa €', 'Tempo'],
+    ['Zona 1 · até 3 km', 2.5, '20–30 min'],
+    ['Zona 2 · 3 a 6 km', 4, '30–40 min'],
+    ['Zona 3 · 6 a 10 km', 6, '40–55 min']
+  ]);
+  criar(ss, 'Config', [
+    ['Parâmetro', 'Valor'],
+    ['Pedido mínimo €', 15],
+    ['Entrega grátis a partir de €', 50],
+    ['Horário', '21h–5h'],
+    ['Contacto', '937 756 659'],
+    ['Aberto', 'sim']
+  ]);
+}
+
+function criar(ss, nome, linhas) {
+  if (ss.getSheetByName(nome)) return;
+  const f = ss.insertSheet(nome);
+  f.getRange(1, 1, linhas.length, linhas[0].length).setValues(linhas);
+  f.setFrozenRows(1);
+  f.getRange(1, 1, 1, linhas[0].length).setFontWeight('bold');
+}
+
+// ---------- Pedidos das apps ----------
+function doGet(e) {
+  const acao = e.parameter.acao;
+  if (acao === 'catalogo') return json(catalogo());
+  if (acao === 'encomendas') {
+    if (e.parameter.token !== TOKEN_LOJA) return json({erro: 'codigo'});
+    return json({encomendas: listar()});
+  }
+  return json({ok: true});
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const p = JSON.parse(e.postData.contents);
+    if (p.acao === 'estado') return json(mudarEstado(p));
+    return json(nova(p));
+  } catch (err) {
+    return json({erro: 'Erro no servidor: ' + err});
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ---------- Lógica ----------
+function catalogo() {
+  const produtos = dados('Produtos')
+    .filter(r => r[0] && !/^n[aã]o$/i.test(String(r[4]).trim()))
+    .map(r => ({id: String(r[0]), nome: String(r[1]), categoria: String(r[2]), preco: Number(r[3])}));
+  const zonas = dados('Zonas').filter(r => r[0])
+    .map(r => ({nome: String(r[0]), taxa: Number(r[1]), tempo: String(r[2])}));
+  const c = {};
+  dados('Config').forEach(r => c[String(r[0]).trim()] = r[1]);
+  return {
+    produtos: produtos,
+    zonas: zonas,
+    config: {
+      minimo: Number(c['Pedido mínimo €'] || 0),
+      gratis: Number(c['Entrega grátis a partir de €'] || 999999),
+      horario: String(c['Horário'] || ''),
+      contacto: String(c['Contacto'] || ''),
+      aberto: /^s/i.test(String(c['Aberto'] || 'sim').trim())
+    }
+  };
+}
+
+function nova(p) {
+  const cat = catalogo();
+  if (!cat.config.aberto) return {erro: 'A loja está fechada de momento.'};
+  if (p.maior18 !== true) return {erro: 'É preciso confirmar que tens 18 anos ou mais.'};
+
+  const nome = limpo(p.nome, 80), tel = limpo(p.telemovel, 30), morada = limpo(p.morada, 200);
+  if (!nome || !tel || !morada) return {erro: 'Preenche nome, telemóvel e morada.'};
+
+  // O preço é sempre recalculado aqui, com os preços da folha Produtos.
+  const porId = {};
+  cat.produtos.forEach(x => porId[x.id] = x);
+  const linhas = [];
+  let sub = 0;
+  (p.itens || []).forEach(it => {
+    const pr = porId[String(it.id)];
+    const q = Math.floor(Number(it.qtd));
+    if (pr && q > 0 && q <= 99) { sub += pr.preco * q; linhas.push(q + '× ' + pr.nome); }
+  });
+  if (!linhas.length) return {erro: 'A encomenda está vazia.'};
+  sub = Math.round(sub * 100) / 100;
+  if (sub < cat.config.minimo) return {erro: 'O pedido mínimo é de ' + cat.config.minimo.toFixed(2) + ' €.'};
+
+  const zona = cat.zonas.find(z => z.nome === p.zona);
+  if (!zona) return {erro: 'Escolhe uma zona de entrega.'};
+  const taxa = sub >= cat.config.gratis ? 0 : zona.taxa;
+  const total = Math.round((sub + taxa) * 100) / 100;
+  const pag = PAGAMENTOS.indexOf(p.pagamento) >= 0 ? p.pagamento : 'Dinheiro';
+  const obs = limpo(p.obs, 200);
+
+  const props = PropertiesService.getScriptProperties();
+  const seq = Number(props.getProperty('seq') || 0) + 1;
+  props.setProperty('seq', String(seq));
+  const numero = 'B' + String(seq).padStart(4, '0');
+
+  folha('Encomendas').appendRow([new Date(), numero, 'Nova', nome, "'" + tel, morada, zona.nome,
+    linhas.join('; '), sub, taxa, total, pag, obs, 'sim']);
+
+  avisar(numero, total, [
+    'Nova encomenda ' + numero, '',
+    linhas.join('\n'), '',
+    'Total: ' + total.toFixed(2) + ' € (entrega ' + taxa.toFixed(2) + ' €)',
+    'Pagamento: ' + pag, '',
+    'Nome: ' + nome, 'Telemóvel: ' + tel, 'Morada: ' + morada, 'Zona: ' + zona.nome,
+    obs ? 'Obs.: ' + obs : ''
+  ].join('\n'));
+
+  return {ok: true, numero: numero, total: total};
+}
+
+function mudarEstado(p) {
+  if (p.token !== TOKEN_LOJA) return {erro: 'codigo'};
+  if (ESTADOS.indexOf(p.estado) < 0) return {erro: 'estado'};
+  const f = folha('Encomendas');
+  const n = f.getLastRow();
+  if (n < 2) return {erro: 'nao encontrada'};
+  const nums = f.getRange(2, 2, n - 1, 1).getValues();
+  for (let i = nums.length - 1; i >= 0; i--) {
+    if (String(nums[i][0]) === String(p.numero)) {
+      f.getRange(i + 2, 3).setValue(p.estado);
+      return {ok: true};
+    }
+  }
+  return {erro: 'nao encontrada'};
+}
+
+function listar() {
+  const f = folha('Encomendas');
+  const n = f.getLastRow();
+  if (n < 2) return [];
+  const ini = Math.max(2, n - 199);
+  const v = f.getRange(ini, 1, n - ini + 1, COLUNAS.length).getValues();
+  return v.reverse().map(r => ({
+    data: r[0] instanceof Date ? Utilities.formatDate(r[0], FUSO, 'dd/MM HH:mm') : String(r[0]),
+    numero: String(r[1]), estado: String(r[2]), nome: String(r[3]), telemovel: String(r[4]),
+    morada: String(r[5]), zona: String(r[6]), produtos: String(r[7]), total: Number(r[10]),
+    pagamento: String(r[11]), obs: String(r[12])
+  }));
+}
+
+function avisar(numero, total, corpo) {
+  try {
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(),
+      'Encomenda ' + numero + ' · ' + total.toFixed(2) + ' €', corpo);
+  } catch (e) {}
+  if (!CALLMEBOT_APIKEY) return;
+  try {
+    UrlFetchApp.fetch('https://api.callmebot.com/whatsapp.php?phone=' + encodeURIComponent(WHATSAPP_LOJA) +
+      '&apikey=' + encodeURIComponent(CALLMEBOT_APIKEY) + '&text=' + encodeURIComponent(corpo),
+      {muteHttpExceptions: true});
+  } catch (e) {}
+}
+
+// ---------- Utilitários ----------
+function folha(nome) { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(nome); }
+
+function dados(nome) {
+  const f = folha(nome);
+  if (!f || f.getLastRow() < 2) return [];
+  return f.getRange(2, 1, f.getLastRow() - 1, f.getLastColumn()).getValues();
+}
+
+// Evita que texto escrito pelo cliente seja lido como fórmula na folha.
+function limpo(v, max) {
+  let s = String(v || '').trim().slice(0, max);
+  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  return s;
+}
+
+function json(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
