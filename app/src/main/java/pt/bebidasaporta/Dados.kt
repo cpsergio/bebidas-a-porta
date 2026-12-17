@@ -11,7 +11,7 @@ import java.util.Locale
 
 data class Produto(val id: String, val nome: String, val categoria: String, val preco: Double, val imagem: String = "", val icone: String = "")
 
-data class Zona(val nome: String, val taxa: Double, val tempo: String)
+data class Zona(val nome: String, val taxa: Double, val tempo: String, val km: Double = 0.0)
 
 data class Catalogo(
     val produtos: List<Produto>,
@@ -20,7 +20,9 @@ data class Catalogo(
     val gratis: Double,
     val horario: String,
     val contacto: String,
-    val aberto: Boolean
+    val aberto: Boolean,
+    val baseLat: Double = 41.4867,
+    val baseLng: Double = -8.3424
 ) {
     companion object {
         fun parse(txt: String): Catalogo {
@@ -29,7 +31,17 @@ data class Catalogo(
             val ps = o.getJSONArray("produtos")
             val zs = o.getJSONArray("zonas")
             val c = o.getJSONObject("config")
+            val base = c.optJSONObject("base")
+            val zonasLidas = (0 until zs.length()).map { i ->
+                val z = zs.getJSONObject(i)
+                Zona(z.getString("nome"), z.getDouble("taxa"), z.optString("tempo", ""), z.optDouble("km", 0.0))
+            }
+            // se a folha ainda não tiver distâncias, usa 3, 6 e 10 km (como o site)
+            val zonasKm = if (zonasLidas.any { it.km > 0 }) zonasLidas
+            else zonasLidas.mapIndexed { i, z -> z.copy(km = listOf(3.0, 6.0, 10.0).getOrElse(i) { 0.0 }) }
             return Catalogo(
+                baseLat = base?.optDouble("lat", 41.4867) ?: 41.4867,
+                baseLng = base?.optDouble("lng", -8.3424) ?: -8.3424,
                 produtos = (0 until ps.length()).map { i ->
                     val p = ps.getJSONObject(i)
                     Produto(
@@ -37,10 +49,7 @@ data class Catalogo(
                         p.optString("imagem"), p.optString("icone")
                     )
                 },
-                zonas = (0 until zs.length()).map { i ->
-                    val z = zs.getJSONObject(i)
-                    Zona(z.getString("nome"), z.getDouble("taxa"), z.optString("tempo", ""))
-                },
+                zonas = zonasKm,
                 minimo = c.optDouble("minimo", 0.0),
                 gratis = c.optDouble("gratis", 999999.0),
                 horario = c.optString("horario", ""),
@@ -58,11 +67,11 @@ data class Catalogo(
                 Produto("gelo", "Gelo 2 kg", "Extras", 1.99)
             ),
             zonas = listOf(
-                Zona("Zona 1 · até 3 km", 2.5, "20–30 min"),
-                Zona("Zona 2 · 3 a 6 km", 4.0, "30–40 min"),
-                Zona("Zona 3 · 6 a 10 km", 6.0, "40–55 min")
+                Zona("Zona 1 · até 3 km", 2.5, "20–30 min", 3.0),
+                Zona("Zona 2 · 3 a 6 km", 4.0, "30–40 min", 6.0),
+                Zona("Zona 3 · 6 a 10 km", 6.0, "40–55 min", 10.0)
             ),
-            minimo = 15.0, gratis = 50.0, horario = "21h–5h", contacto = "937 756 659", aberto = true
+            minimo = 15.0, gratis = 50.0, horario = "22h–7h", contacto = "937 756 659", aberto = true
         )
     }
 }
@@ -159,3 +168,16 @@ object Api {
         throw IOException("Demasiados redirecionamentos.")
     }
 }
+
+
+/** Distância em linha reta, em km. */
+fun distanciaKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
+    val r = Math.PI / 180
+    val dLat = (lat2 - lat1) * r
+    val dLng = (lng2 - lng1) * r
+    val a = Math.sin(dLat / 2).let { it * it } + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLng / 2).let { it * it }
+    return 12742 * Math.asin(Math.sqrt(a))
+}
+
+/** Zona correspondente a uma distância (a primeira cujo limite de km a cobre), ou null se for longe demais. */
+fun Catalogo.zonaPara(km: Double): Zona? = zonas.filter { it.km > 0 }.sortedBy { it.km }.firstOrNull { km <= it.km }
