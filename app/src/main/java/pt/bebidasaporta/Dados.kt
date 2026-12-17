@@ -138,9 +138,16 @@ object Api {
                     url = URL(URL(url), loc).toString()
                     body = null
                 } else if (code >= 400) {
-                    throw IOException("Erro do servidor ($code).")
+                    throw IOException("O servidor respondeu com erro $code.")
                 } else {
-                    return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    val t = c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    if (t.trimStart().startsWith("<")) {
+                        // o Apps Script devolve uma página HTML quando o código dá erro ou não tem acesso público
+                        val txt = t.replace(Regex("(?s)<(script|style)[^>]*>.*?</\\1>"), " ")
+                            .replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim().take(180)
+                        throw IOException("O servidor devolveu uma página de erro: $txt")
+                    }
+                    return t
                 }
             } finally {
                 c.disconnect()

@@ -137,8 +137,14 @@ private fun Entrar(onOk: (String) -> Unit) {
                     try {
                         val o = JSONObject(Api.get("acao=encomendas&token=" + cod(codigo.trim())))
                         if (o.has("erro")) erro = "Código errado." else onOk(codigo.trim())
+                    } catch (e: java.net.UnknownHostException) {
+                        erro = "Sem internet no telemóvel."
+                    } catch (e: java.net.SocketTimeoutException) {
+                        erro = "O servidor demorou demasiado. Tenta de novo."
+                    } catch (e: org.json.JSONException) {
+                        erro = "Resposta inválida do servidor: " + (e.message ?: "").take(120)
                     } catch (e: Exception) {
-                        erro = "Sem ligação ao servidor."
+                        erro = "Sem ligação ao servidor: " + (e.message ?: e.javaClass.simpleName)
                     }
                     aEntrar = false
                 }
@@ -172,7 +178,7 @@ private fun Painel(token: String, prefs: SharedPreferences, onSair: () -> Unit) 
             erro = null
             carregado = true
         } catch (e: Exception) {
-            erro = "Sem ligação. A tentar de novo…"
+            erro = "Sem ligação (" + (e.message ?: e.javaClass.simpleName).take(120) + "). A tentar de novo…"
         }
     }
 
