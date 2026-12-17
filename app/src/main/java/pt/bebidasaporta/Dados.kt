@@ -75,7 +75,8 @@ data class Encomenda(
     val produtos: String,
     val total: Double,
     val pagamento: String,
-    val obs: String
+    val obs: String,
+    val local: String = ""
 ) {
     val seq: Int get() = numero.filter { it.isDigit() }.toIntOrNull() ?: 0
 
@@ -90,7 +91,8 @@ data class Encomenda(
                     numero = e.optString("numero"), data = e.optString("data"), estado = e.optString("estado"),
                     nome = e.optString("nome"), telemovel = e.optString("telemovel"), morada = e.optString("morada"),
                     zona = e.optString("zona"), produtos = e.optString("produtos"), total = e.optDouble("total", 0.0),
-                    pagamento = e.optString("pagamento"), obs = e.optString("obs")
+                    pagamento = e.optString("pagamento"), obs = e.optString("obs"),
+                    local = e.optString("local")
                 )
             }
         }

@@ -12,11 +12,11 @@ const NTFY_TOPICO = 'bap-4442c2hvamdql4ne2boq'; // canal de avisos instantâneos
 
 const FUSO = 'Europe/Lisbon';
 const COLUNAS = ['Data', 'N.º', 'Estado', 'Nome', 'Telemóvel', 'Morada', 'Zona',
-  'Produtos', 'Subtotal €', 'Entrega €', 'Total €', 'Pagamento', 'Obs.', 'Maior de 18'];
+  'Produtos', 'Subtotal €', 'Entrega €', 'Total €', 'Pagamento', 'Obs.', 'Maior de 18', 'Localização'];
 const ESTADOS = ['Nova', 'Aceite', 'A caminho', 'Entregue', 'Cancelada'];
 const PAGAMENTOS = ['MB WAY', 'Multibanco (TPA)', 'Dinheiro'];
 
-// ---------- Preparação (correr uma vez) ----------
+// ---------- Preparação (correr uma vez, e de novo depois de cada atualização) ----------
 function configurar() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   criar(ss, 'Encomendas', [COLUNAS]);
@@ -38,10 +38,10 @@ function configurar() {
     ['snk', 'Batatas fritas 150 g', 'Extras', 1.79, 'sim']
   ]);
   criar(ss, 'Zonas', [
-    ['Zona', 'Taxa €', 'Tempo'],
-    ['Zona 1 · até 3 km', 2.5, '20–30 min'],
-    ['Zona 2 · 3 a 6 km', 4, '30–40 min'],
-    ['Zona 3 · 6 a 10 km', 6, '40–55 min']
+    ['Zona', 'Taxa €', 'Tempo', 'Até km'],
+    ['Zona 1 · até 3 km', 2.5, '20–30 min', 3],
+    ['Zona 2 · 3 a 6 km', 4, '30–40 min', 6],
+    ['Zona 3 · 6 a 10 km', 6, '40–55 min', 10]
   ]);
   criar(ss, 'Config', [
     ['Parâmetro', 'Valor'],
@@ -49,8 +49,33 @@ function configurar() {
     ['Entrega grátis a partir de €', 50],
     ['Horário', '21h–5h'],
     ['Contacto', '937 756 659'],
-    ['Aberto', 'sim']
+    ['Aberto', 'sim'],
+    ['Base latitude', 41.4867],
+    ['Base longitude', -8.3424]
   ]);
+  atualizarFolhas(ss);
+}
+
+// Acrescenta às folhas antigas o que as versões novas precisam (não apaga nada).
+function atualizarFolhas(ss) {
+  const enc = ss.getSheetByName('Encomendas');
+  if (enc && enc.getLastColumn() < COLUNAS.length) {
+    enc.getRange(1, 1, 1, COLUNAS.length).setValues([COLUNAS]).setFontWeight('bold');
+  }
+  const zon = ss.getSheetByName('Zonas');
+  if (zon && String(zon.getRange(1, 4).getValue()).trim() === '') {
+    zon.getRange(1, 4).setValue('Até km').setFontWeight('bold');
+    const padrao = [3, 6, 10];
+    for (let i = 2; i <= zon.getLastRow(); i++) {
+      if (zon.getRange(i, 1).getValue() !== '') zon.getRange(i, 4).setValue(padrao[i - 2] || '');
+    }
+  }
+  const cfg = ss.getSheetByName('Config');
+  if (cfg) {
+    const nomes = cfg.getLastRow() > 0 ? cfg.getRange(1, 1, cfg.getLastRow(), 1).getValues().map(r => String(r[0]).trim()) : [];
+    if (nomes.indexOf('Base latitude') < 0) cfg.appendRow(['Base latitude', 41.4867]);
+    if (nomes.indexOf('Base longitude') < 0) cfg.appendRow(['Base longitude', -8.3424]);
+  }
 }
 
 function criar(ss, nome, linhas) {
@@ -92,7 +117,7 @@ function catalogo() {
     .filter(r => r[0] && !/^n[aã]o$/i.test(String(r[4]).trim()))
     .map(r => ({id: String(r[0]), nome: String(r[1]), categoria: String(r[2]), preco: Number(r[3])}));
   const zonas = dados('Zonas').filter(r => r[0])
-    .map(r => ({nome: String(r[0]), taxa: Number(r[1]), tempo: String(r[2])}));
+    .map(r => ({nome: String(r[0]), taxa: Number(r[1]), tempo: String(r[2]), km: Number(r[3]) || 0}));
   const c = {};
   dados('Config').forEach(r => c[String(r[0]).trim()] = r[1]);
   return {
@@ -103,7 +128,9 @@ function catalogo() {
       gratis: Number(c['Entrega grátis a partir de €'] || 999999),
       horario: String(c['Horário'] || ''),
       contacto: String(c['Contacto'] || ''),
-      aberto: /^s/i.test(String(c['Aberto'] || 'sim').trim())
+      aberto: /^s/i.test(String(c['Aberto'] || 'sim').trim()),
+      base: (c['Base latitude'] !== undefined && c['Base longitude'] !== undefined && c['Base latitude'] !== '')
+        ? {lat: Number(c['Base latitude']), lng: Number(c['Base longitude'])} : null
     }
   };
 }
@@ -130,7 +157,17 @@ function nova(p) {
   sub = Math.round(sub * 100) / 100;
   if (sub < cat.config.minimo) return {erro: 'O pedido mínimo é de ' + cat.config.minimo.toFixed(2) + ' €.'};
 
-  const zona = cat.zonas.find(z => z.nome === p.zona);
+  // Se o cliente usou o GPS, a zona é calculada aqui pela distância (não confiamos na escolha da app).
+  let zona = null, local = '', km = null;
+  const lat = Number(p.lat), lng = Number(p.lng);
+  if (p.lat !== undefined && isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && cat.config.base) {
+    km = distanciaKm(cat.config.base.lat, cat.config.base.lng, lat, lng);
+    zona = zonaPorDistancia(cat.zonas, km);
+    if (!zona) return {erro: 'A tua morada fica fora da nossa área de entrega (' + km.toFixed(1) + ' km).'};
+    local = lat.toFixed(6) + ',' + lng.toFixed(6);
+  } else {
+    zona = cat.zonas.find(z => z.nome === p.zona);
+  }
   if (!zona) return {erro: 'Escolhe uma zona de entrega.'};
   const taxa = sub >= cat.config.gratis ? 0 : zona.taxa;
   const total = Math.round((sub + taxa) * 100) / 100;
@@ -143,18 +180,20 @@ function nova(p) {
   const numero = 'B' + String(seq).padStart(4, '0');
 
   folha('Encomendas').appendRow([new Date(), numero, 'Nova', nome, "'" + tel, morada, zona.nome,
-    linhas.join('; '), sub, taxa, total, pag, obs, 'sim']);
+    linhas.join('; '), sub, taxa, total, pag, obs, 'sim', local]);
 
   avisar(numero, total, [
     'Nova encomenda ' + numero, '',
     linhas.join('\n'), '',
     'Total: ' + total.toFixed(2) + ' € (entrega ' + taxa.toFixed(2) + ' €)',
     'Pagamento: ' + pag, '',
-    'Nome: ' + nome, 'Telemóvel: ' + tel, 'Morada: ' + morada, 'Zona: ' + zona.nome,
+    'Nome: ' + nome, 'Telemóvel: ' + tel, 'Morada: ' + morada,
+    'Zona: ' + zona.nome + (km !== null ? ' (' + km.toFixed(1) + ' km, por GPS)' : ''),
+    local ? 'Mapa: https://maps.google.com/?q=' + local : '',
     obs ? 'Obs.: ' + obs : ''
   ].join('\n'));
 
-  return {ok: true, numero: numero, total: total};
+  return {ok: true, numero: numero, total: total, zona: zona.nome};
 }
 
 function mudarEstado(p) {
@@ -183,7 +222,7 @@ function listar() {
     data: r[0] instanceof Date ? Utilities.formatDate(r[0], FUSO, 'dd/MM HH:mm') : String(r[0]),
     numero: String(r[1]), estado: String(r[2]), nome: String(r[3]), telemovel: String(r[4]),
     morada: String(r[5]), zona: String(r[6]), produtos: String(r[7]), total: Number(r[10]),
-    pagamento: String(r[11]), obs: String(r[12])
+    pagamento: String(r[11]), obs: String(r[12]), local: String(r[14] || '')
   }));
 }
 
@@ -212,6 +251,18 @@ function avisar(numero, total, corpo) {
 }
 
 // ---------- Utilitários ----------
+function distanciaKm(lat1, lng1, lat2, lng2) {
+  const R = 6371, rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+function zonaPorDistancia(zonas, km) {
+  const comKm = zonas.filter(z => z.km > 0).sort((a, b) => a.km - b.km);
+  return comKm.find(z => km <= z.km) || null;
+}
+
 function folha(nome) { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(nome); }
 
 function dados(nome) {

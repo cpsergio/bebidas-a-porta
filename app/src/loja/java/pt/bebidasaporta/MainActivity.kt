@@ -244,7 +244,7 @@ private fun CartaoEncomenda(e: Encomenda, mudar: (String) -> Unit) {
             Spacer(Modifier.height(8.dp))
             Text(e.nome, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             Text(e.morada)
-            Text(e.zona, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+            Text(e.zona + if (e.local.isNotBlank()) " · localização por GPS" else "", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
             Spacer(Modifier.height(8.dp))
             Text(e.produtos.replace("; ", "\n"))
             Text("${eur(e.total)} · ${e.pagamento}", fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(top = 6.dp))
@@ -252,7 +252,14 @@ private fun CartaoEncomenda(e: Encomenda, mudar: (String) -> Unit) {
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
                 OutlinedButton(onClick = { abrir(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + e.telemovel))) }) { Text("Ligar") }
-                OutlinedButton(onClick = { abrir(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(e.morada)))) }) { Text("Mapa") }
+                if (e.local.isNotBlank()) {
+                    OutlinedButton(onClick = {
+                        val nav = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + e.local))
+                        if (runCatching { ctx.startActivity(nav) }.isFailure) abrir(Intent(Intent.ACTION_VIEW, Uri.parse("geo:" + e.local + "?q=" + e.local)))
+                    }) { Text("Navegar") }
+                } else {
+                    OutlinedButton(onClick = { abrir(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(e.morada)))) }) { Text("Mapa") }
+                }
             }
             if (seguinte != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
