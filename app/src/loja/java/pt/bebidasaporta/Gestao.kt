@@ -1,5 +1,29 @@
 package pt.bebidasaporta
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.net.Uri
+import android.util.Base64
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.exifinterface.media.ExifInterface
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -50,7 +74,10 @@ import java.util.Locale
 
 // ---------- dados da gestão ----------
 
-data class ProdutoAdm(val id: String, val nome: String, val categoria: String, val preco: Double, val ativo: Boolean)
+data class ProdutoAdm(
+    val id: String, val nome: String, val categoria: String, val preco: Double, val ativo: Boolean,
+    val imagem: String = "", val icone: String = ""
+)
 
 data class ZonaAdm(val nome: String, val taxa: String, val tempo: String, val km: String)
 
@@ -91,7 +118,10 @@ object Gestao {
         return DadosAdm(
             produtos = (0 until ps.length()).map { i ->
                 val p = ps.getJSONObject(i)
-                ProdutoAdm(p.getString("id"), p.optString("nome"), p.optString("categoria"), p.optDouble("preco", 0.0), p.optBoolean("ativo", true))
+                ProdutoAdm(
+                    p.getString("id"), p.optString("nome"), p.optString("categoria"), p.optDouble("preco", 0.0), p.optBoolean("ativo", true),
+                    p.optString("imagem"), p.optString("icone")
+                )
             },
             zonas = (0 until zs.length()).map { i ->
                 val z = zs.getJSONObject(i)
@@ -178,7 +208,9 @@ fun ProdutosEcra(token: String) {
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     modifier = Modifier.fillMaxWidth().clickable { editar = p }
                 ) {
-                    Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ImagemProduto(p.imagem, p.icone, p.id.ifEmpty { p.nome }, p.categoria, 52.dp)
+                        Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(p.nome, fontWeight = FontWeight.SemiBold, color = if (p.ativo) Tinta else Mudo)
                             Text(
@@ -202,7 +234,7 @@ fun ProdutosEcra(token: String) {
         DialogoProduto(
             p = p,
             categorias = categorias,
-            onGuardar = { novo -> acao(produtoJson(novo)); editar = null },
+            onGuardar = { novo, foto, remover -> acao(produtoJson(novo, foto, remover)); editar = null },
             onApagar = { acao(JSONObject().put("acao", "apagarProduto").put("id", p.id)); editar = null },
             onFechar = { editar = null }
         )
@@ -237,19 +269,68 @@ fun ProdutosEcra(token: String) {
     }
 }
 
-private fun produtoJson(p: ProdutoAdm): JSONObject = JSONObject().put("acao", "produto").put(
-    "produto",
-    JSONObject().put("id", p.id).put("nome", p.nome).put("categoria", p.categoria).put("preco", p.preco).put("ativo", p.ativo)
-)
+private fun produtoJson(p: ProdutoAdm, fotoNova: String? = null, removerFoto: Boolean = false): JSONObject {
+    val o = JSONObject().put("id", p.id).put("nome", p.nome).put("categoria", p.categoria).put("preco", p.preco)
+        .put("ativo", p.ativo).put("icone", p.icone)
+    if (fotoNova != null) o.put("imagemNova", fotoNova)
+    if (removerFoto) o.put("removerImagem", true)
+    return JSONObject().put("acao", "produto").put("produto", o)
+}
+
+/** Lê a fotografia escolhida, roda-a direita, reduz para 800 px e devolve (pré-visualização, JPEG em base64). */
+private fun prepararFoto(ctx: Context, uri: Uri): Pair<Bitmap, String>? = runCatching {
+    val opcoes = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opcoes) }
+    var amostra = 1
+    while (maxOf(opcoes.outWidth, opcoes.outHeight) / (amostra * 2) >= 800) amostra *= 2
+    val bruto = ctx.contentResolver.openInputStream(uri)?.use {
+        BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = amostra })
+    } ?: return null
+    val graus = ctx.contentResolver.openInputStream(uri)?.use {
+        when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+            else -> 0f
+        }
+    } ?: 0f
+    val escala = minOf(1f, 800f / maxOf(bruto.width, bruto.height))
+    val m = Matrix().apply { postScale(escala, escala); postRotate(graus) }
+    val bmp = Bitmap.createBitmap(bruto, 0, 0, bruto.width, bruto.height, m, true)
+    val saida = ByteArrayOutputStream()
+    bmp.compress(Bitmap.CompressFormat.JPEG, 80, saida)
+    bmp to Base64.encodeToString(saida.toByteArray(), Base64.NO_WRAP)
+}.getOrNull()
 
 @Composable
 private fun DialogoProduto(
     p: ProdutoAdm,
     categorias: List<String>,
-    onGuardar: (ProdutoAdm) -> Unit,
+    onGuardar: (ProdutoAdm, String?, Boolean) -> Unit,
     onApagar: () -> Unit,
     onFechar: () -> Unit
 ) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val inicial = iconeDe(p.icone, p.id.ifEmpty { "novo" }, p.categoria)
+    var forma by remember { mutableStateOf(inicial.first) }
+    var cor by remember { mutableStateOf(inicial.second) }
+    var iconeMudou by remember { mutableStateOf(false) }
+    var fotoNova by remember { mutableStateOf<String?>(null) }
+    var previa by remember { mutableStateOf<Bitmap?>(null) }
+    var removerFoto by remember { mutableStateOf(false) }
+    var aPreparar by remember { mutableStateOf(false) }
+    val escolher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            aPreparar = true
+            scope.launch {
+                val r = withContext(Dispatchers.Default) { prepararFoto(ctx, uri) }
+                if (r != null) { previa = r.first; fotoNova = r.second; removerFoto = false }
+                aPreparar = false
+            }
+        }
+    }
+    val temFoto = previa != null || (p.imagem.isNotEmpty() && !removerFoto)
     var nome by remember { mutableStateOf(p.nome) }
     var cat by remember { mutableStateOf(p.categoria) }
     var preco by remember { mutableStateOf(if (p.id.isEmpty()) "" else numTxt(p.preco)) }
@@ -271,6 +352,44 @@ private fun DialogoProduto(
                     }
                 }
                 Campo("Preço (€)", preco, KeyboardType.Decimal) { preco = it }
+
+                Text("Imagem", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val pv = previa
+                    when {
+                        pv != null -> Image(
+                            pv.asImageBitmap(), null, contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(84.dp).clip(RoundedCornerShape(14.dp))
+                        )
+                        temFoto -> ImagemProduto(p.imagem, "", p.id, p.categoria, 84.dp)
+                        else -> ImagemProduto("", "$forma|$cor", p.id.ifEmpty { "novo" }, cat, 84.dp)
+                    }
+                    Column(Modifier.padding(start = 12.dp)) {
+                        OutlinedButton(onClick = { escolher.launch("image/*") }, enabled = !aPreparar) {
+                            Text(if (aPreparar) "A preparar…" else if (temFoto) "Trocar fotografia" else "Escolher fotografia")
+                        }
+                        if (temFoto) TextButton(onClick = { previa = null; fotoNova = null; removerFoto = p.imagem.isNotEmpty() }) {
+                            Text("Usar ícone em vez de foto", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                if (!temFoto) {
+                    Text("Ícone", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FORMAS.forEach { f ->
+                            FilterChip(selected = forma == f, onClick = { forma = f; iconeMudou = true }, label = { Text(NOMES_FORMAS[f] ?: f) })
+                        }
+                    }
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CORES_ICONE.forEach { c ->
+                            Box(
+                                Modifier.size(36.dp).clip(CircleShape).background(corHex(c))
+                                    .border(3.dp, if (cor == c) Tinta else Color.Transparent, CircleShape)
+                                    .clickable { cor = c; iconeMudou = true }
+                            )
+                        }
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                     Switch(checked = ativo, onCheckedChange = { ativo = it })
                     Text("  Visível para os clientes")
@@ -287,7 +406,8 @@ private fun DialogoProduto(
         },
         confirmButton = {
             Button(enabled = ok, onClick = {
-                onGuardar(p.copy(nome = nome.trim(), categoria = cat.trim(), preco = valor ?: 0.0, ativo = ativo))
+                val icone = if (iconeMudou || p.icone.isNotEmpty()) "$forma|$cor" else ""
+                onGuardar(p.copy(nome = nome.trim(), categoria = cat.trim(), preco = valor ?: 0.0, ativo = ativo, icone = icone), fotoNova, removerFoto && fotoNova == null)
             }) { Text("Guardar") }
         },
         dismissButton = { TextButton(onClick = onFechar) { Text("Cancelar") } }
@@ -349,11 +469,11 @@ fun EntregasEcra(token: String) {
                     TextButton(onClick = { carregar() }) { Text("Tentar de novo") }
                 }
             }
-            if (aviso != null) Text(aviso ?: "", color = androidx.compose.ui.graphics.Color(0xFF8BD39A), fontSize = 14.sp)
+            if (aviso != null) Text(aviso ?: "", color = Color(0xFF8BD39A), fontSize = 14.sp)
         }
         if (carregado) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = if (aberto) androidx.compose.ui.graphics.Color(0xFF1F3B2B) else Cartao)) {
+                Card(colors = CardDefaults.cardColors(containerColor = if (aberto) Color(0xFF1F3B2B) else Cartao)) {
                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(if (aberto) "Loja aberta" else "Loja fechada", fontWeight = FontWeight.Bold, fontSize = 18.sp)

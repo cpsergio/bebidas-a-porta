@@ -15,13 +15,14 @@ const COLUNAS = ['Data', 'N.º', 'Estado', 'Nome', 'Telemóvel', 'Morada', 'Zona
   'Produtos', 'Subtotal €', 'Entrega €', 'Total €', 'Pagamento', 'Obs.', 'Maior de 18', 'Localização'];
 const ESTADOS = ['Nova', 'Aceite', 'A caminho', 'Entregue', 'Cancelada'];
 const PAGAMENTOS = ['MB WAY', 'Multibanco (TPA)', 'Dinheiro'];
+const COL_PRODUTOS = ['ID', 'Nome', 'Categoria', 'Preço €', 'Ativo', 'Imagem', 'Ícone'];
 
 // ---------- Preparação (correr uma vez, e de novo depois de cada atualização) ----------
 function configurar() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   criar(ss, 'Encomendas', [COLUNAS]);
   criar(ss, 'Produtos', [
-    ['ID', 'Nome', 'Categoria', 'Preço €', 'Ativo'],
+    COL_PRODUTOS,
     ['sb20', 'Super Bock mini 6×20 cl', 'Cervejas', 5.49, 'sim'],
     ['sg33', 'Sagres lata 33 cl', 'Cervejas', 1.29, 'sim'],
     ['hk24', 'Heineken 24×33 cl', 'Cervejas', 21.90, 'sim'],
@@ -62,6 +63,11 @@ function atualizarFolhas(ss) {
   if (enc && enc.getLastColumn() < COLUNAS.length) {
     enc.getRange(1, 1, 1, COLUNAS.length).setValues([COLUNAS]).setFontWeight('bold');
   }
+  const pro = ss.getSheetByName('Produtos');
+  if (pro && pro.getLastColumn() < COL_PRODUTOS.length) {
+    pro.getRange(1, 1, 1, COL_PRODUTOS.length).setValues([COL_PRODUTOS]).setFontWeight('bold');
+  }
+  pastaImagens(); // pede a autorização do Google Drive na primeira vez
   const zon = ss.getSheetByName('Zonas');
   if (zon && String(zon.getRange(1, 4).getValue()).trim() === '') {
     zon.getRange(1, 4).setValue('Até km').setFontWeight('bold');
@@ -80,6 +86,8 @@ function atualizarFolhas(ss) {
 
 function criar(ss, nome, linhas) {
   if (ss.getSheetByName(nome)) return;
+  const larg = Math.max.apply(null, linhas.map(l => l.length));
+  linhas = linhas.map(l => l.concat(Array(larg - l.length).fill('')));
   const f = ss.insertSheet(nome);
   f.getRange(1, 1, linhas.length, linhas[0].length).setValues(linhas);
   f.setFrozenRows(1);
@@ -129,7 +137,8 @@ function doPost(e) {
 function catalogo() {
   const produtos = dados('Produtos')
     .filter(r => r[0] && !/^n[aã]o$/i.test(String(r[4]).trim()))
-    .map(r => ({id: String(r[0]), nome: String(r[1]), categoria: String(r[2]), preco: Number(r[3])}));
+    .map(r => ({id: String(r[0]), nome: String(r[1]), categoria: String(r[2]), preco: Number(r[3]),
+      imagem: urlImagem(r[5]), icone: String(r[6] || '')}));
   const zonas = dados('Zonas').filter(r => r[0])
     .map(r => ({nome: String(r[0]), taxa: Number(r[1]), tempo: String(r[2]), km: Number(r[3]) || 0}));
   const c = {};
@@ -283,7 +292,7 @@ const ACOES_ADMIN = ['produto', 'apagarProduto', 'categoria', 'apagarCategoria',
 function adminDados() {
   const produtos = dados('Produtos').filter(r => r[0]).map(r => ({
     id: String(r[0]), nome: String(r[1]), categoria: String(r[2]), preco: Number(r[3]) || 0,
-    ativo: !/^n[aã]o$/i.test(String(r[4]).trim())
+    ativo: !/^n[aã]o$/i.test(String(r[4]).trim()), imagem: urlImagem(r[5]), icone: String(r[6] || '')
   }));
   const cat = catalogo();
   return {produtos: produtos, zonas: cat.zonas, config: cat.config};
@@ -297,13 +306,27 @@ function admin(p) {
     const nome = limpo(x.nome, 80), categoria = limpo(x.categoria, 40) || 'Outros', preco = num(x.preco);
     if (!nome) return {erro: 'O produto precisa de nome.'};
     if (!(preco >= 0) || preco > 10000) return {erro: 'Preço inválido.'};
-    const linha = [nome, categoria, preco, x.ativo === false ? 'não' : 'sim'];
     const row = x.id ? linhaDoId(f, String(x.id)) : 0;
-    if (row) f.getRange(row, 2, 1, 4).setValues([linha]);
+    let imagem = row ? String(f.getRange(row, 6).getValue() || '') : '';
+    if (x.imagemNova || x.removerImagem) {
+      if (imagem) { try { DriveApp.getFileById(imagem).setTrashed(true); } catch (e) {} }
+      imagem = '';
+    }
+    if (x.imagemNova) {
+      if (String(x.imagemNova).length > 3000000) return {erro: 'A fotografia é demasiado grande.'};
+      imagem = guardarImagem(String(x.imagemNova), nome);
+    }
+    const icone = /^[a-z]{3,10}\|#[0-9a-fA-F]{6}$/.test(String(x.icone || '')) ? String(x.icone) : '';
+    const linha = [nome, categoria, preco, x.ativo === false ? 'não' : 'sim', imagem, icone];
+    if (row) f.getRange(row, 2, 1, 6).setValues([linha]);
     else f.appendRow([novoId(nome)].concat(linha));
   } else if (p.acao === 'apagarProduto') {
     const row = linhaDoId(f, String(p.id || ''));
-    if (row) f.deleteRow(row);
+    if (row) {
+      const img = String(f.getRange(row, 6).getValue() || '');
+      if (img) { try { DriveApp.getFileById(img).setTrashed(true); } catch (e) {} }
+      f.deleteRow(row);
+    }
   } else if (p.acao === 'categoria') {
     const de = String(p.de || ''), para = limpo(p.para, 40);
     if (!para) return {erro: 'A categoria precisa de nome.'};
@@ -335,6 +358,28 @@ function admin(p) {
     }
   }
   return {ok: true, dados: adminDados()};
+}
+
+// Fotografias dos produtos: ficam numa pasta do teu Google Drive, visíveis por quem tiver o link.
+function pastaImagens() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('pastaImagens');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  const pasta = DriveApp.createFolder('Bebidas à porta · fotografias dos produtos');
+  props.setProperty('pastaImagens', pasta.getId());
+  return pasta;
+}
+
+function guardarImagem(b64, nome) {
+  const blob = Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', String(nome).slice(0, 40) + '.jpg');
+  const ficheiro = pastaImagens().createFile(blob);
+  ficheiro.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return ficheiro.getId();
+}
+
+function urlImagem(id) {
+  id = String(id || '').trim();
+  return /^[\w-]{20,}$/.test(id) ? 'https://lh3.googleusercontent.com/d/' + id + '=w600' : '';
 }
 
 function linhaDoId(f, id) {

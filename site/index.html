@@ -112,7 +112,8 @@ button{cursor:pointer;border:0;background:none}
 @media(max-width:420px){.grid{grid-template-columns:1fr 1fr;gap:10px}}
 .p{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
 .p .img{aspect-ratio:4/3;display:grid;place-items:center;position:relative}
-.p .img svg{height:78%;width:auto}
+.p .img{overflow:hidden}
+.p .img svg{position:absolute;left:0;right:0;top:11%;height:78%;width:100%}
 .p .qtdTag{position:absolute;top:10px;right:10px;background:var(--acc);color:var(--esc);font-weight:800;font-size:13px;min-width:26px;height:26px;border-radius:99px;display:grid;place-items:center;padding:0 7px}
 .p .info{padding:12px 12px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
 .p h3{font:600 15px/1.3 Inter,sans-serif}
@@ -176,8 +177,8 @@ label.campo{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
 .gpsInfo button{color:var(--sup);font-weight:600;text-decoration:underline;padding:4px 0;margin-top:4px}
 .op[aria-disabled=true]{opacity:.45}
 .op[aria-disabled=true][aria-checked=true]{opacity:1}
-.ou{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;margin:4px 0 12px}
-.ou::before,.ou::after{content:"";flex:1;height:1px;background:var(--line)}
+.sub2{font-size:13px;color:var(--mute);margin:0 0 6px}
+.p .img img{width:100%;height:100%;object-fit:cover;display:block}
 .resumo{display:grid;gap:6px;margin:4px 0 14px}
 .resumo div{display:flex;justify-content:space-between;gap:10px}
 .resumo .tot{font:800 24px Archivo,sans-serif;padding-top:8px;border-top:1px solid var(--line);margin-top:4px}
@@ -220,8 +221,7 @@ label.campo{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
         <h2>Onde entregamos?</h2>
         <button class="gps" id="gps" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg><span id="gpsTxt">Usar a minha localização</span></button>
         <div class="gpsInfo" id="gpsInfo" aria-live="polite"></div>
-        <div class="ou" id="ou">ou escolhe a zona</div>
-        <div class="opc" id="zonas" role="radiogroup" aria-label="Zona de entrega"></div>
+        <p class="sub2" id="gpsDica">O preço da entrega é calculado pela distância. Usa a localização ou escreve a morada.</p>
         <label class="campo" for="nome">Nome</label>
         <input id="nome" autocomplete="name" maxlength="80" placeholder="Como te chamas?">
         <label class="campo" for="tel">Telemóvel</label>
@@ -336,9 +336,19 @@ const fundos = ['#3b1f2b', '#1f2b3b', '#1f3b2b', '#3b2a1f', '#2b1f3b', '#3b331f'
 const cores = ['#e0433d', '#3f7be0', '#2ea35a', '#8c1d36', '#d7c25a', '#e8d48a', '#9fd3e6', '#d28a32', '#f2c14e', '#7cc4f0'];
 const hsh = id => [...id].reduce((a, c) => a + c.charCodeAt(0), 0);
 const forma = c => /cerveja/i.test(c) ? 'pack' : /sem/i.test(c) ? 'lata' : /extra/i.test(c) ? 'saco' : 'garrafa';
+const FORMAS = ['garrafa', 'lata', 'pack', 'saco', 'copo'];
+const icone = p => {
+  const m = /^([a-z]+)\|(#[0-9a-fA-F]{6})$/.exec(p.icone || '');
+  if (m && FORMAS.includes(m[1])) return pic(m[1], m[2]);
+  const n = hsh(p.id); return pic(forma(p.categoria), cores[n % cores.length]);
+};
+const imagem = p => /^https:\/\/lh3\.googleusercontent\.com\//.test(p.imagem || '')
+  ? `<img src="${esc(p.imagem)}" alt="" loading="lazy" onerror="this.replaceWith(document.createRange().createContextualFragment(this.dataset.alt))" data-alt="${esc(icone(p))}">`
+  : icone(p);
 const pic = (f, c) => {
   if (f === 'lata') return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="34" y="18" width="32" height="70" rx="7" fill="${c}"/><rect x="36" y="13" width="28" height="7" rx="3" fill="#cfc6da"/><rect x="34" y="42" width="32" height="16" fill="#fff" opacity=".85"/></svg>`;
   if (f === 'pack') return `<svg viewBox="0 0 100 100" aria-hidden="true">${[16, 39, 62].map(x => `<rect x="${x}" y="24" width="21" height="58" rx="6" fill="${c}"/><rect x="${x + 6}" y="14" width="9" height="12" rx="2" fill="${c}"/>`).join('')}<rect x="10" y="54" width="80" height="30" rx="6" fill="#f6f1ea"/></svg>`;
+  if (f === 'copo') return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 18h40l-6 66H36z" fill="${c}"/><path d="M30 18h40l-1.5 16h-37z" fill="#f6f1ea" opacity=".85"/><rect x="34" y="84" width="32" height="5" rx="2" fill="${c}"/></svg>`;
   if (f === 'saco') return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M28 16h44l7 72H21z" fill="${c}"/><rect x="28" y="11" width="44" height="9" rx="3" fill="#f6f1ea"/><circle cx="50" cy="52" r="13" fill="#fff" opacity=".7"/></svg>`;
   return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="44" y="5" width="12" height="22" rx="3" fill="${c}"/><path d="M44 27q-13 8-13 23v42h38V50q0-15-13-23z" fill="${c}"/><rect x="33" y="56" width="34" height="20" rx="2" fill="#f6f1ea" opacity=".92"/></svg>`;
 };
@@ -363,7 +373,7 @@ const desenharGrid = () => {
   $('#cont').textContent = lista.length === 1 ? '1 produto' : lista.length + ' produtos';
   $('#grid').innerHTML = lista.length ? lista.map(p => {
     const n = hsh(p.id), q2 = cart[p.id] || 0;
-    return `<article class="p"><div class="img" style="background:${fundos[n % fundos.length]}">${pic(forma(p.categoria), cores[n % cores.length])}${q2 ? `<span class="qtdTag">${q2}</span>` : ''}</div><div class="info"><span class="cat2">${esc(p.categoria)}</span><h3>${esc(p.nome)}</h3><div class="fim"><span class="preco">${eur(p.preco)}</span>${controlo(p)}</div></div></article>`;
+    return `<article class="p"><div class="img" style="background:${fundos[n % fundos.length]}">${imagem(p)}${q2 ? `<span class="qtdTag">${q2}</span>` : ''}</div><div class="info"><span class="cat2">${esc(p.categoria)}</span><h3>${esc(p.nome)}</h3><div class="fim"><span class="preco">${eur(p.preco)}</span>${controlo(p)}</div></div></article>`;
   }).join('') : '<p class="vazio">Não encontrámos nada. Experimenta outra palavra.</p>';
 };
 
@@ -372,7 +382,7 @@ const contas = () => {
   const itens = C ? C.produtos.filter(p => cart[p.id]) : [];
   const n = itens.reduce((a, p) => a + cart[p.id], 0);
   const sub = itens.reduce((s, p) => s + p.preco * cart[p.id], 0);
-  const z = C && C.zonas[zona];
+  const z = C && gps && !gps.fora ? C.zonas[zona] : null;
   const taxa = !itens.length || !z || sub >= C.config.gratis ? 0 : z.taxa;
   return {itens, n, sub, z, taxa, tot: sub + taxa, falta: C ? C.config.minimo - sub : 0};
 };
@@ -398,9 +408,8 @@ const desenharPainel = () => {
     of.innerHTML = (sub >= g ? '<b>Entrega grátis!</b>' : `Faltam <b>${eur(g - sub)}</b> para a entrega ser grátis`) + `<div class="bar"><b style="width:${Math.min(100, sub / g * 100)}%"></b></div>`;
   }
 
-  $('#resumo').innerHTML = `<div><span>Produtos (${n})</span><span>${eur(sub)}</span></div><div><span>Entrega${z ? ' · ' + esc(z.nome) : ''}</span><span>${taxa ? eur(taxa) : 'Grátis'}</span></div><div class="tot"><span>Total</span><span>${eur(tot)}</span></div>`;
-  $$('#zonas .op').forEach((b, i) => { b.setAttribute('aria-checked', i === zona); b.setAttribute('aria-disabled', !!gps); });
-  $('#ou').textContent = gps ? 'zona definida pela tua localização' : 'ou escolhe a zona';
+  $('#resumo').innerHTML = `<div><span>Produtos (${n})</span><span>${eur(sub)}</span></div><div><span>Entrega${gps ? ' · ' + gps.km.toFixed(1).replace('.', ',') + ' km' : ''}</span><span>${taxa ? eur(taxa) : 'Grátis'}</span></div><div class="tot"><span>Total</span><span>${eur(tot)}</span></div>`;
+
   $$('#pags .op').forEach(b => b.setAttribute('aria-checked', b.dataset.pag === pag));
 
   const dadosOk = ['nome', 'tel', 'morada', 'porta'].every(id => $('#' + id).value.trim());
@@ -411,9 +420,9 @@ const desenharPainel = () => {
     nota = itens.length && falta > 0 ? `Pedido mínimo de ${eur(C.config.minimo)}. Faltam ${eur(falta)}.` : '';
     txt = itens.length ? `Continuar · ${eur(tot)}` : 'Continuar';
   } else if (passo === 2) {
-    pode = !!z && dadosOk && !foraArea;
-    nota = foraArea ? 'A tua localização fica fora da nossa área de entrega.' : dadosOk ? '' : 'Preenche nome, telemóvel, morada e n.º da porta.';
-    txt = 'Continuar';
+    pode = dadosOk && !foraArea && !aLocalizar;
+    nota = foraArea ? 'A morada fica fora da nossa área de entrega.' : dadosOk ? '' : 'Preenche nome, telemóvel, morada e n.º da porta.';
+    txt = aLocalizar ? 'A calcular a entrega…' : z ? `Continuar · entrega ${taxa ? eur(taxa) : 'grátis'}` : 'Continuar';
   } else if (passo === 3) {
     pode = C.config.aberto && $('#idade').checked && !aEnviar;
     nota = !C.config.aberto ? 'A loja está fechada de momento.' : $('#idade').checked ? '' : 'Confirma que tens 18 anos ou mais.';
@@ -460,11 +469,9 @@ const aplicar = c => {
   $('#fTel').href = 'tel:' + c.config.contacto.replace(/\s/g, '');
   const tempos = c.zonas.map(z => z.tempo).filter(Boolean);
   if (tempos.length) $('#fTempo').textContent = tempos[0].split(/[–-]/)[0].trim() + ' a ' + tempos[tempos.length - 1].split(/[–-]/).pop().trim();
-  $('#zonas').innerHTML = c.zonas.map((z, i) => `<button class="op" type="button" role="radio" data-zona="${i}"><span class="r"></span><span class="t">${esc(z.nome)}<small>Chega em ${esc(z.tempo)}</small></span><span class="v">${eur(z.taxa)}</span></button>`).join('');
   for (const k of ['nome', 'tel', 'morada', 'porta']) if (dados[k]) $('#' + k).value = dados[k];
   if (!c.config.base) c.config.base = BASE_PADRAO;
   if (!c.zonas.some(z => z.km > 0)) c.zonas.forEach((z, i) => { z.km = KM_PADRAO[i] || 0; });
-  if (dados.zona != null && dados.zona < c.zonas.length) zona = dados.zona;
   desenharCats(); tudo();
 };
 
@@ -496,8 +503,7 @@ document.addEventListener('click', e => {
     return;
   }
   if (b.dataset.dec) { pidAtual = null; const id = b.dataset.dec; cart[id]--; if (cart[id] <= 0) delete cart[id]; tudo(); return; }
-  if (b.dataset.zona) { if (!gps) { zona = +b.dataset.zona; desenharPainel(); } return; }
-  if (b.id === 'semGps') { gps = null; $('#gpsInfo').className = 'gpsInfo'; desenharPainel(); return; }
+
   if (b.dataset.pag) { pag = b.dataset.pag; desenharPainel(); return; }
 });
 $('#q').addEventListener('input', desenharGrid);
@@ -512,7 +518,14 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#painel
 $('#go').addEventListener('click', async () => {
   if ($('#go').disabled) return;
   if (passo === 1) return irPara(2);
-  if (passo === 2) return irPara(3);
+  if (passo === 2) {
+    if (!gps || gps.porMorada !== moradaAtual()) {
+      // sem GPS (ou morada alterada): calcula a distância pela morada escrita
+      if (!gps || !gps.gps) { const ok = await localizarMorada(); if (!ok) return; }
+    }
+    if (gps && gps.fora) return;
+    return irPara(3);
+  }
   if (passo === 4) { irPara(1); fechar(); window.scrollTo({top: 0, behavior: 'smooth'}); return; }
   const {itens, z} = contas();
   aEnviar = true; $('#erro').textContent = ''; desenharPainel();
@@ -523,6 +536,7 @@ $('#go').addEventListener('click', async () => {
     pagamento: pag, obs: $('#obs').value.trim(), maior18: true
   };
   if (gps && !gps.fora) { pedido.lat = gps.lat; pedido.lng = gps.lng; }
+  else { aEnviar = false; irPara(2); return; }
   // identificador desta encomenda: se for preciso reenviar, o servidor não a duplica
   if (!pidAtual) pidAtual = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).slice(0, 36);
   pedido.pid = pidAtual;
@@ -536,7 +550,7 @@ $('#go').addEventListener('click', async () => {
     res = await confirmar(pidAtual);
   }
   if (res && res.ok && res.numero) {
-    gravar('dados', {nome: pedido.nome, tel: pedido.telemovel, morada: $('#morada').value.trim(), porta: $('#porta').value.trim(), pag, zona});
+    gravar('dados', {nome: pedido.nome, tel: pedido.telemovel, morada: $('#morada').value.trim(), porta: $('#porta').value.trim(), pag});
     $('#dNum').textContent = 'N.º ' + res.numero;
     $('#dTot').textContent = 'Total a pagar na entrega: ' + eur(Number(res.total));
     $('#dTxt').textContent = 'Vamos ligar-te para confirmar. Dúvidas? Liga ' + C.config.contacto + '.';
@@ -552,17 +566,61 @@ $('#go').addEventListener('click', async () => {
   }
 });
 
-/* localização (GPS) */
+/* localização (GPS ou morada) */
+let aLocalizar = false;
+const moradaAtual = () => ($('#morada').value.trim() + '|' + $('#porta').value.trim()).toLowerCase();
+const definirLocal = (lat, lng, porGps) => {
+  const km = distKm(C.config.base.lat, C.config.base.lng, lat, lng);
+  const zs = C.zonas.map((z, i) => ({...z, i})).filter(z => z.km > 0).sort((a, b) => a.km - b.km);
+  const z = zs.find(z => km <= z.km);
+  gps = {lat, lng, km, fora: !z, gps: porGps, porMorada: porGps ? null : moradaAtual()};
+  const kmTxt = km.toFixed(1).replace('.', ',') + ' km';
+  if (z) {
+    zona = z.i;
+    const sub = contas().sub, gratis = sub >= C.config.gratis;
+    infoGps(`${porGps ? 'Estás a' : 'A morada fica a'} ${kmTxt}. Entrega ${gratis ? 'grátis' : eur(z.taxa)} · chega em ${z.tempo}.`, 'ok');
+  } else infoGps(`${porGps ? 'Estás a' : 'A morada fica a'} ${kmTxt}. Lamentamos, ainda não entregamos tão longe.`, 'mau');
+  desenharPainel();
+};
+const localizarMorada = async () => {
+  const q = [$('#morada').value.trim().replace(/\s*\n\s*/g, ', '), $('#porta').value.trim()].filter(Boolean);
+  if (!q.length) return false;
+  aLocalizar = true; desenharPainel();
+  let res = null;
+  const texto = $('#morada').value.trim().replace(/\s*\n\s*/g, ', ') + ', Portugal';
+  try {
+    const j = await comTempo(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=pt&accept-language=pt&q=${encodeURIComponent(texto)}`, 8000);
+    if (j && j[0]) res = {lat: +j[0].lat, lng: +j[0].lon};
+  } catch (e) {}
+  if (!res) {
+    try {
+      const j = await comTempo(`https://photon.komoot.io/api/?limit=1&lang=default&lat=${C.config.base.lat}&lon=${C.config.base.lng}&q=${encodeURIComponent(texto)}`, 8000);
+      const g = j && j.features && j.features[0];
+      if (g) res = {lat: g.geometry.coordinates[1], lng: g.geometry.coordinates[0]};
+    } catch (e) {}
+  }
+  aLocalizar = false;
+  if (!res) {
+    infoGps('Não conseguimos encontrar esta morada. Confirma a rua e a localidade, ou usa a localização do telemóvel.', 'mau');
+    desenharPainel();
+    return false;
+  }
+  definirLocal(res.lat, res.lng, false);
+  return !gps.fora;
+};
+// se o cliente mudar a morada depois de a calcularmos, volta a calcular ao continuar
+for (const id of ['morada', 'porta']) $('#' + id).addEventListener('input', () => {
+  if (gps && !gps.gps) { gps = null; $('#gpsInfo').className = 'gpsInfo'; }
+});
 const distKm = (a, b, c, d) => {
   const r = Math.PI / 180, dA = (c - a) * r, dB = (d - b) * r;
   const x = Math.sin(dA / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dB / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(x));
 };
-const infoGps = (txt, tipo, extra) => {
+const infoGps = (txt, tipo) => {
   const e = $('#gpsInfo');
   e.className = 'gpsInfo on ' + (tipo || '');
   e.textContent = txt;
-  if (extra) { const b = document.createElement('button'); b.type = 'button'; b.id = 'semGps'; b.textContent = extra; e.appendChild(document.createElement('br')); e.appendChild(b); }
 };
 const comTempo = (url, ms) => {
   const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
@@ -594,12 +652,7 @@ $('#gps').addEventListener('click', () => {
   $('#gps').disabled = true; $('#gpsTxt').textContent = 'A obter a localização…';
   navigator.geolocation.getCurrentPosition(async pos => {
     const lat = pos.coords.latitude, lng = pos.coords.longitude;
-    const km = distKm(C.config.base.lat, C.config.base.lng, lat, lng);
-    const zs = C.zonas.map((z, i) => ({...z, i})).filter(z => z.km > 0).sort((a, b) => a.km - b.km);
-    const z = zs.find(z => km <= z.km);
-    gps = {lat, lng, km, fora: !z};
-    if (z) { zona = z.i; infoGps(`Estás a ${km.toFixed(1).replace('.', ',')} km. ${z.nome} · entrega ${eur(z.taxa)}.`, 'ok', 'Escolher a zona à mão'); }
-    else infoGps(`Estás a ${km.toFixed(1).replace('.', ',')} km. Lamentamos, ainda não entregamos tão longe.`, 'mau', 'Escolher a zona à mão');
+    definirLocal(lat, lng, true);
     desenharPainel();
     $('#gpsTxt').textContent = 'A procurar a morada…';
     const m = await moradaDe(lat, lng);
@@ -608,7 +661,7 @@ $('#gps').addEventListener('click', () => {
     if (!m || m.incompleta) {
       const e = $('#gpsInfo'), p = document.createElement('p');
       p.style.margin = '8px 0 0'; p.style.color = 'var(--sup)';
-      p.textContent = 'Não conseguimos identificar a rua. Escreve-a no campo "Rua e localidade" (a zona já está certa).';
+      p.textContent = 'Não conseguimos identificar a rua. Escreve-a no campo "Rua e localidade" (o preço da entrega já está certo).';
       e.appendChild(p);
       if (!m) $('#morada').focus();
     }
@@ -617,7 +670,7 @@ $('#gps').addEventListener('click', () => {
     if (!$('#porta').value.trim()) $('#porta').focus();
   }, err => {
     $('#gps').disabled = false; $('#gpsTxt').textContent = 'Usar a minha localização';
-    infoGps(err.code === 1 ? 'Não autorizaste a localização. Podes escrever a morada e escolher a zona.' : 'Não foi possível obter a localização. Tenta de novo ou escolhe a zona.', 'mau');
+    infoGps(err.code === 1 ? 'Não autorizaste a localização. Escreve a morada: calculamos a entrega a partir dela.' : 'Não foi possível obter a localização. Escreve a morada: calculamos a entrega a partir dela.', 'mau');
   }, {enableHighAccuracy: true, timeout: 15000, maximumAge: 60000});
 });
 

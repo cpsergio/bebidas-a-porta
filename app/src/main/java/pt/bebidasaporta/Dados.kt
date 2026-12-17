@@ -9,7 +9,7 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
 
-data class Produto(val id: String, val nome: String, val categoria: String, val preco: Double)
+data class Produto(val id: String, val nome: String, val categoria: String, val preco: Double, val imagem: String = "", val icone: String = "")
 
 data class Zona(val nome: String, val taxa: Double, val tempo: String)
 
@@ -32,7 +32,10 @@ data class Catalogo(
             return Catalogo(
                 produtos = (0 until ps.length()).map { i ->
                     val p = ps.getJSONObject(i)
-                    Produto(p.getString("id"), p.getString("nome"), p.optString("categoria", "Outros"), p.getDouble("preco"))
+                    Produto(
+                        p.getString("id"), p.getString("nome"), p.optString("categoria", "Outros"), p.getDouble("preco"),
+                        p.optString("imagem"), p.optString("icone")
+                    )
                 },
                 zonas = (0 until zs.length()).map { i ->
                     val z = zs.getJSONObject(i)
