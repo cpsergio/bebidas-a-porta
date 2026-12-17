@@ -55,7 +55,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -228,6 +230,8 @@ private fun Checkout(
     var maior by remember { mutableStateOf(false) }
     var aEnviar by remember { mutableStateOf(false) }
     var erro by remember { mutableStateOf<String?>(null) }
+    var pid by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(carrinho.toMap()) { pid = null } // carrinho mudou: é uma encomenda nova
 
     val itens = c.produtos.filter { (carrinho[it.id] ?: 0) > 0 }
     val sub = subtotal(c, carrinho)
@@ -250,16 +254,30 @@ private fun Checkout(
                     .put("acao", "nova").put("itens", arr).put("zona", zz.nome)
                     .put("nome", nome.trim()).put("telemovel", tel.trim()).put("morada", morada.trim())
                     .put("pagamento", pag).put("obs", obs.trim()).put("maior18", true)
-                val r = JSONObject(Api.post(o))
+                val id = pid ?: UUID.randomUUID().toString().also { pid = it }
+                o.put("pid", id)
+                val r = try {
+                    JSONObject(Api.post(o))
+                } catch (e: Exception) {
+                    // a resposta não chegou: pergunta ao servidor se a encomenda ficou registada
+                    var achou: JSONObject? = null
+                    for (i in 0 until 6) {
+                        delay(3000)
+                        val c = runCatching { JSONObject(Api.get("acao=pedido&pid=" + cod(id))) }.getOrNull()
+                        if (c != null && c.optBoolean("ok") && c.has("numero")) { achou = c; break }
+                    }
+                    achou ?: throw e
+                }
                 if (r.optBoolean("ok")) {
                     prefs.edit().putString("nome", nome.trim()).putString("tel", tel.trim())
                         .putString("morada", morada.trim()).putString("pag", pag).putInt("zona", zona).apply()
+                    pid = null
                     onFeito(r.getString("numero"), r.optDouble("total", total))
                 } else {
                     erro = r.optString("erro", "Não foi possível enviar a encomenda.")
                 }
             } catch (e: Exception) {
-                erro = "Sem ligação. Tenta de novo ou liga para ${c.contacto}."
+                erro = "Não recebemos confirmação. Toca em Confirmar outra vez: se a encomenda já tiver entrado, não fica repetida. Dúvidas? ${c.contacto}"
             } finally {
                 aEnviar = false
             }

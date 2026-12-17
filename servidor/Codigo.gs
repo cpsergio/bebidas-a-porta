@@ -90,6 +90,11 @@ function criar(ss, nome, linhas) {
 function doGet(e) {
   const acao = e.parameter.acao;
   if (acao === 'catalogo') return json(catalogo());
+  if (acao === 'pedido') {
+    const pid = String(e.parameter.pid || '').slice(0, 40);
+    const guardado = pid ? CacheService.getScriptCache().get('pid_' + pid) : null;
+    return json(guardado ? JSON.parse(guardado) : {pendente: true});
+  }
   if (acao === 'encomendas') {
     if (e.parameter.token !== TOKEN_LOJA) return json({erro: 'codigo'});
     return json({encomendas: listar()});
@@ -98,17 +103,21 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  let p, res, aviso = null;
+  try { p = JSON.parse(e.postData.contents); } catch (err) { return json({erro: 'Pedido inválido.'}); }
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
   try {
-    const p = JSON.parse(e.postData.contents);
-    if (p.acao === 'estado') return json(mudarEstado(p));
-    return json(nova(p));
+    lock.waitLock(20000);
+    if (p.acao === 'estado') res = mudarEstado(p);
+    else { const r = nova(p); res = r.res; aviso = r.aviso; }
   } catch (err) {
-    return json({erro: 'Erro no servidor: ' + err});
+    res = {erro: 'Erro no servidor: ' + err};
   } finally {
     lock.releaseLock();
   }
+  // os avisos (app, email, WhatsApp) vão depois de libertar o bloqueio, para não atrasar outras encomendas
+  if (aviso) avisar(aviso.numero, aviso.total, aviso.corpo);
+  return json(res);
 }
 
 // ---------- Lógica ----------
@@ -136,12 +145,25 @@ function catalogo() {
 }
 
 function nova(p) {
+  // Se o cliente reenviar a mesma encomenda (ex.: ligação lenta), devolvemos a que já foi registada.
+  const pid = String(p.pid || '').slice(0, 40);
+  const cache = CacheService.getScriptCache();
+  if (pid) {
+    const ja = cache.get('pid_' + pid);
+    if (ja) return {res: JSON.parse(ja), aviso: null};
+  }
+  const r = novaEncomenda(p);
+  if (pid && r.res.ok) cache.put('pid_' + pid, JSON.stringify(r.res), 21600);
+  return r;
+}
+
+function novaEncomenda(p) {
   const cat = catalogo();
-  if (!cat.config.aberto) return {erro: 'A loja está fechada de momento.'};
-  if (p.maior18 !== true) return {erro: 'É preciso confirmar que tens 18 anos ou mais.'};
+  if (!cat.config.aberto) return {res: {erro: 'A loja está fechada de momento.'}};
+  if (p.maior18 !== true) return {res: {erro: 'É preciso confirmar que tens 18 anos ou mais.'}};
 
   const nome = limpo(p.nome, 80), tel = limpo(p.telemovel, 30), morada = limpo(p.morada, 200);
-  if (!nome || !tel || !morada) return {erro: 'Preenche nome, telemóvel e morada.'};
+  if (!nome || !tel || !morada) return {res: {erro: 'Preenche nome, telemóvel e morada.'}};
 
   // O preço é sempre recalculado aqui, com os preços da folha Produtos.
   const porId = {};
@@ -153,9 +175,9 @@ function nova(p) {
     const q = Math.floor(Number(it.qtd));
     if (pr && q > 0 && q <= 99) { sub += pr.preco * q; linhas.push(q + '× ' + pr.nome); }
   });
-  if (!linhas.length) return {erro: 'A encomenda está vazia.'};
+  if (!linhas.length) return {res: {erro: 'A encomenda está vazia.'}};
   sub = Math.round(sub * 100) / 100;
-  if (sub < cat.config.minimo) return {erro: 'O pedido mínimo é de ' + cat.config.minimo.toFixed(2) + ' €.'};
+  if (sub < cat.config.minimo) return {res: {erro: 'O pedido mínimo é de ' + cat.config.minimo.toFixed(2) + ' €.'}};
 
   // Se o cliente usou o GPS, a zona é calculada aqui pela distância (não confiamos na escolha da app).
   let zona = null, local = '', km = null;
@@ -163,12 +185,12 @@ function nova(p) {
   if (p.lat !== undefined && isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && cat.config.base) {
     km = distanciaKm(cat.config.base.lat, cat.config.base.lng, lat, lng);
     zona = zonaPorDistancia(cat.zonas, km);
-    if (!zona) return {erro: 'A tua morada fica fora da nossa área de entrega (' + km.toFixed(1) + ' km).'};
+    if (!zona) return {res: {erro: 'A tua morada fica fora da nossa área de entrega (' + km.toFixed(1) + ' km).'}};
     local = lat.toFixed(6) + ',' + lng.toFixed(6);
   } else {
     zona = cat.zonas.find(z => z.nome === p.zona);
   }
-  if (!zona) return {erro: 'Escolhe uma zona de entrega.'};
+  if (!zona) return {res: {erro: 'Escolhe uma zona de entrega.'}};
   const taxa = sub >= cat.config.gratis ? 0 : zona.taxa;
   const total = Math.round((sub + taxa) * 100) / 100;
   const pag = PAGAMENTOS.indexOf(p.pagamento) >= 0 ? p.pagamento : 'Dinheiro';
@@ -182,7 +204,7 @@ function nova(p) {
   folha('Encomendas').appendRow([new Date(), numero, 'Nova', nome, "'" + tel, morada, zona.nome,
     linhas.join('; '), sub, taxa, total, pag, obs, 'sim', local]);
 
-  avisar(numero, total, [
+  const corpo = [
     'Nova encomenda ' + numero, '',
     linhas.join('\n'), '',
     'Total: ' + total.toFixed(2) + ' € (entrega ' + taxa.toFixed(2) + ' €)',
@@ -191,9 +213,9 @@ function nova(p) {
     'Zona: ' + zona.nome + (km !== null ? ' (' + km.toFixed(1) + ' km, por GPS)' : ''),
     local ? 'Mapa: https://maps.google.com/?q=' + local : '',
     obs ? 'Obs.: ' + obs : ''
-  ].join('\n'));
+  ].join('\n');
 
-  return {ok: true, numero: numero, total: total, zona: zona.nome};
+  return {res: {ok: true, numero: numero, total: total, zona: zona.nome}, aviso: {numero: numero, total: total, corpo: corpo}};
 }
 
 function mudarEstado(p) {

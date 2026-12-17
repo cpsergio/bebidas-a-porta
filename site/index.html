@@ -312,6 +312,22 @@ const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } c
 
 let C = null, cart = ler('carrinho', {}), cat = 'Todos', passo = 1, zona = 0, pag = 'MB WAY', aEnviar = false;
 let gps = null; // {lat, lng, km} quando o cliente usa a localização
+let pidAtual = null;
+const pedirJson = (url, op, ms) => {
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
+  return fetch(url, {...op, signal: c.signal}).then(r => r.json()).finally(() => clearTimeout(t));
+};
+const espera = ms => new Promise(r => setTimeout(r, ms));
+const confirmar = async pid => {
+  for (let i = 0; i < 8; i++) {
+    try {
+      const r = await pedirJson(SERVIDOR + '?acao=pedido&pid=' + encodeURIComponent(pid), {}, 10000);
+      if (r && r.ok && r.numero) return r;
+    } catch (e) {}
+    await espera(3000);
+  }
+  return null;
+};
 const dados = ler('dados', {});
 if (dados.pag) pag = dados.pag;
 
@@ -471,14 +487,14 @@ document.addEventListener('click', e => {
   if (b.id === 'retry') { $('#grid').innerHTML = '<div class="skel"></div><div class="skel"></div>'; carregar(); return; }
   if (b.dataset.c) { cat = b.dataset.c; desenharCats(); desenharGrid(); return; }
   if (b.dataset.add) {
-    const id = b.dataset.add, novo = !cart[id];
+    const id = b.dataset.add, novo = !cart[id]; pidAtual = null;
     cart[id] = Math.min(99, (cart[id] || 0) + 1);
     if (passo === 4) passo = 1;
     tudo();
     if (novo) toast('Adicionado ao carrinho');
     return;
   }
-  if (b.dataset.dec) { const id = b.dataset.dec; cart[id]--; if (cart[id] <= 0) delete cart[id]; tudo(); return; }
+  if (b.dataset.dec) { pidAtual = null; const id = b.dataset.dec; cart[id]--; if (cart[id] <= 0) delete cart[id]; tudo(); return; }
   if (b.dataset.zona) { if (!gps) { zona = +b.dataset.zona; desenharPainel(); } return; }
   if (b.id === 'semGps') { gps = null; $('#gpsInfo').className = 'gpsInfo'; desenharPainel(); return; }
   if (b.dataset.pag) { pag = b.dataset.pag; desenharPainel(); return; }
@@ -506,20 +522,31 @@ $('#go').addEventListener('click', async () => {
     pagamento: pag, obs: $('#obs').value.trim(), maior18: true
   };
   if (gps && !gps.fora) { pedido.lat = gps.lat; pedido.lng = gps.lng; }
+  // identificador desta encomenda: se for preciso reenviar, o servidor não a duplica
+  if (!pidAtual) pidAtual = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).slice(0, 36);
+  pedido.pid = pidAtual;
+  $('#go').textContent = 'A enviar…';
+  let res = null;
   try {
-    const r = await fetch(SERVIDOR, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(pedido)});
-    const res = await r.json();
-    if (!res.ok) throw new Error(res.erro || 'Não foi possível enviar a encomenda.');
+    res = await pedirJson(SERVIDOR, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(pedido)}, 20000);
+  } catch (e) {
+    // a resposta não chegou: perguntamos ao servidor se a encomenda ficou registada
+    $('#go').textContent = 'A confirmar…';
+    res = await confirmar(pidAtual);
+  }
+  if (res && res.ok && res.numero) {
     gravar('dados', {nome: pedido.nome, tel: pedido.telemovel, morada: $('#morada').value.trim(), porta: $('#porta').value.trim(), pag, zona});
     $('#dNum').textContent = 'N.º ' + res.numero;
     $('#dTot').textContent = 'Total a pagar na entrega: ' + eur(Number(res.total));
     $('#dTxt').textContent = 'Vamos ligar-te para confirmar. Dúvidas? Liga ' + C.config.contacto + '.';
-    cart = {}; $('#obs').value = ''; $('#idade').checked = false;
+    cart = {}; $('#obs').value = ''; $('#idade').checked = false; pidAtual = null;
     aEnviar = false; passo = 4; tudo(); $('.pCorpo').scrollTop = 0;
-  } catch (err) {
+  } else {
     aEnviar = false;
-    $('#erro').textContent = err.message && !/fetch|network|json|load/i.test(err.message)
-      ? err.message : 'Sem ligação. Tenta de novo ou liga ' + C.config.contacto + '.';
+    $('#erro').textContent = res && res.erro
+      ? res.erro
+      : 'Não recebemos confirmação. Toca em Confirmar outra vez: se a encomenda já tiver entrado, não fica repetida. Dúvidas? Liga ' + C.config.contacto + '.';
+    if (res && res.erro) pidAtual = null;
     desenharPainel();
   }
 });
