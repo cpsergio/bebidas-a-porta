@@ -99,6 +99,10 @@ function doGet(e) {
     if (e.parameter.token !== TOKEN_LOJA) return json({erro: 'codigo'});
     return json({encomendas: listar()});
   }
+  if (acao === 'admin') {
+    if (e.parameter.token !== TOKEN_LOJA) return json({erro: 'codigo'});
+    return json({ok: true, dados: adminDados()});
+  }
   return json({ok: true});
 }
 
@@ -109,6 +113,7 @@ function doPost(e) {
   try {
     lock.waitLock(20000);
     if (p.acao === 'estado') res = mudarEstado(p);
+    else if (ACOES_ADMIN.indexOf(p.acao) >= 0) res = p.token === TOKEN_LOJA ? admin(p) : {erro: 'codigo'};
     else { const r = nova(p); res = r.res; aviso = r.aviso; }
   } catch (err) {
     res = {erro: 'Erro no servidor: ' + err};
@@ -270,6 +275,88 @@ function avisar(numero, total, corpo) {
       '&apikey=' + encodeURIComponent(CALLMEBOT_APIKEY) + '&text=' + encodeURIComponent(corpo),
       {muteHttpExceptions: true});
   } catch (e) {}
+}
+
+// ---------- Gestão pela app Loja (produtos, categorias, zonas e configuração) ----------
+const ACOES_ADMIN = ['produto', 'apagarProduto', 'categoria', 'apagarCategoria', 'zonas', 'config'];
+
+function adminDados() {
+  const produtos = dados('Produtos').filter(r => r[0]).map(r => ({
+    id: String(r[0]), nome: String(r[1]), categoria: String(r[2]), preco: Number(r[3]) || 0,
+    ativo: !/^n[aã]o$/i.test(String(r[4]).trim())
+  }));
+  const cat = catalogo();
+  return {produtos: produtos, zonas: cat.zonas, config: cat.config};
+}
+
+function admin(p) {
+  const f = folha('Produtos');
+  const num = v => Math.round(Number(String(v).replace(',', '.')) * 100) / 100;
+  if (p.acao === 'produto') {
+    const x = p.produto || {};
+    const nome = limpo(x.nome, 80), categoria = limpo(x.categoria, 40) || 'Outros', preco = num(x.preco);
+    if (!nome) return {erro: 'O produto precisa de nome.'};
+    if (!(preco >= 0) || preco > 10000) return {erro: 'Preço inválido.'};
+    const linha = [nome, categoria, preco, x.ativo === false ? 'não' : 'sim'];
+    const row = x.id ? linhaDoId(f, String(x.id)) : 0;
+    if (row) f.getRange(row, 2, 1, 4).setValues([linha]);
+    else f.appendRow([novoId(nome)].concat(linha));
+  } else if (p.acao === 'apagarProduto') {
+    const row = linhaDoId(f, String(p.id || ''));
+    if (row) f.deleteRow(row);
+  } else if (p.acao === 'categoria') {
+    const de = String(p.de || ''), para = limpo(p.para, 40);
+    if (!para) return {erro: 'A categoria precisa de nome.'};
+    const n = f.getLastRow();
+    if (n >= 2) {
+      const col = f.getRange(2, 3, n - 1, 1).getValues();
+      f.getRange(2, 3, n - 1, 1).setValues(col.map(r => [String(r[0]) === de ? para : r[0]]));
+    }
+  } else if (p.acao === 'apagarCategoria') {
+    const nome = String(p.nome || '');
+    for (let i = f.getLastRow(); i >= 2; i--) if (String(f.getRange(i, 3).getValue()) === nome) f.deleteRow(i);
+  } else if (p.acao === 'zonas') {
+    const zs = (p.zonas || []).slice(0, 12).map(z => [limpo(z.nome, 60), num(z.taxa), limpo(z.tempo, 30), num(z.km)]);
+    if (!zs.length) return {erro: 'Tem de existir pelo menos uma zona.'};
+    if (zs.some(z => !z[0] || !(z[1] >= 0) || !(z[3] > 0))) return {erro: 'Cada zona precisa de nome, taxa e distância (km) maior que zero.'};
+    const z = folha('Zonas');
+    if (z.getLastRow() >= 2) z.getRange(2, 1, z.getLastRow() - 1, Math.max(4, z.getLastColumn())).clearContent();
+    z.getRange(2, 1, zs.length, 4).setValues(zs);
+  } else if (p.acao === 'config') {
+    if (p.minimo !== undefined) definir('Pedido mínimo €', num(p.minimo) || 0);
+    if (p.gratis !== undefined) definir('Entrega grátis a partir de €', num(p.gratis) || 0);
+    if (p.horario !== undefined) definir('Horário', limpo(p.horario, 40));
+    if (p.contacto !== undefined) definir('Contacto', limpo(p.contacto, 40));
+    if (p.aberto !== undefined) definir('Aberto', p.aberto ? 'sim' : 'não');
+    if (p.lat !== undefined && p.lng !== undefined) {
+      const lat = Number(String(p.lat).replace(',', '.')), lng = Number(String(p.lng).replace(',', '.'));
+      if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return {erro: 'Coordenadas inválidas.'};
+      definir('Base latitude', lat); definir('Base longitude', lng);
+    }
+  }
+  return {ok: true, dados: adminDados()};
+}
+
+function linhaDoId(f, id) {
+  const n = f.getLastRow();
+  if (n < 2 || !id) return 0;
+  const ids = f.getRange(2, 1, n - 1, 1).getValues();
+  for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) return i + 2;
+  return 0;
+}
+
+function novoId(nome) {
+  const base = String(nome).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '').slice(0, 8) || 'prod';
+  return base + Math.floor(Math.random() * 9000 + 1000);
+}
+
+function definir(chave, valor) {
+  const cfg = folha('Config');
+  const n = cfg.getLastRow();
+  const nomes = n > 0 ? cfg.getRange(1, 1, n, 1).getValues().map(r => String(r[0]).trim()) : [];
+  const i = nomes.indexOf(chave);
+  if (i >= 0) cfg.getRange(i + 1, 2).setValue(valor);
+  else cfg.appendRow([chave, valor]);
 }
 
 // ---------- Utilitários ----------

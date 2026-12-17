@@ -16,6 +16,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -90,11 +93,25 @@ fun AppLoja() {
                 VigiaService.iniciar(ctx)
             }
         } else {
-            Painel(token, prefs) {
-                prefs.edit().remove("token").apply()
-                token = ""
-                WorkManager.getInstance(ctx).cancelUniqueWork("verificar")
-                VigiaService.parar(ctx)
+            var aba by remember { mutableStateOf(0) }
+            Column(Modifier.fillMaxSize()) {
+                TabRow(selectedTabIndex = aba, containerColor = MaterialTheme.colorScheme.background, contentColor = Coral) {
+                    listOf("Encomendas", "Produtos", "Entregas").forEachIndexed { i, t ->
+                        Tab(selected = aba == i, onClick = { aba = i }, text = { Text(t, fontWeight = if (aba == i) FontWeight.Bold else FontWeight.Normal) })
+                    }
+                }
+                Box(Modifier.weight(1f)) {
+                    when (aba) {
+                        0 -> Painel(token, prefs) {
+                            prefs.edit().remove("token").apply()
+                            token = ""
+                            WorkManager.getInstance(ctx).cancelUniqueWork("verificar")
+                            VigiaService.parar(ctx)
+                        }
+                        1 -> ProdutosEcra(token)
+                        else -> EntregasEcra(token)
+                    }
+                }
             }
         }
     }
