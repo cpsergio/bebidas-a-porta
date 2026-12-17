@@ -42,12 +42,12 @@ android {
         create("cliente") {
             dimension = "app"
             applicationIdSuffix = ".cliente"
-            resValue("string", "app_name", "Bebidas à porta")
+            resValue("string", "app_name", "Já Aí")
         }
         create("loja") {
             dimension = "app"
             applicationIdSuffix = ".loja"
-            resValue("string", "app_name", "Loja Encomendas")
+            resValue("string", "app_name", "Já Aí · Loja")
         }
     }
 

@@ -6,7 +6,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -166,7 +169,10 @@ private fun Loja(
                         .background(Coral, RoundedCornerShape(20.dp))
                         .padding(20.dp)
                 ) {
-                    Text("Bebidas à porta", color = Escuro, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(painterResource(R.drawable.simbolo), null, Modifier.size(44.dp))
+                        Text("Já Aí", color = Escuro, fontSize = 34.sp, fontWeight = FontWeight.Black)
+                    }
                     Text(
                         if (c.horario.isNotBlank()) "Entregas noturnas · ${c.horario}" else "Entregas noturnas",
                         color = Escuro, fontSize = 16.sp

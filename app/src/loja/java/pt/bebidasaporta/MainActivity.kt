@@ -14,7 +14,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -125,7 +128,10 @@ private fun Entrar(onOk: (String) -> Unit) {
     var aEntrar by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
-        Text("Loja · Encomendas", fontSize = 30.sp, fontWeight = FontWeight.Black)
+        Box(Modifier.size(72.dp).background(Coral, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
+            Image(painterResource(R.drawable.simbolo), null, Modifier.size(64.dp))
+        }
+        Text("Já Aí · Loja", fontSize = 30.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 14.dp))
         Text("Escreve o código secreto da loja.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
         Campo("Código", codigo, KeyboardType.Password) { codigo = it }
         if (erro != null) Text(erro ?: "", color = MaterialTheme.colorScheme.error)

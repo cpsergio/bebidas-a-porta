@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Bebidas à porta · Guimarães</title>
-<meta name="description" content="Entregas noturnas de bebidas em Guimarães. Escolhe, vê logo o custo de entrega e paga à porta.">
+<title>Já Aí · Bebidas à porta em Guimarães</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22%23ff5b4a%22/%3E%3Cpath%20d%3D%22M286%2C401.0%20C258.1%2C354.5%20177.5%2C292.5%20177.5%2C184.0%20A108.5%2C108.5%200%201%201%20394.5%2C184.0%20C394.5%2C292.5%20313.9%2C354.5%20286%2C401.0%20Z%22%20fill%3D%22%231a0f0d%22/%3E%3Ccircle%20cx%3D%22279.8%22%20cy%3D%22184.0%22%20r%3D%2258.9%22%20fill%3D%22%23f2c14e%22/%3E%3Ccircle%20cx%3D%22307.7%22%20cy%3D%22165.4%22%20r%3D%2249.6%22%20fill%3D%22%231a0f0d%22/%3E%3Crect%20x%3D%2253.5%22%20y%3D%22153.0%22%20width%3D%2289.9%22%20height%3D%2218.6%22%20rx%3D%229.3%22%20fill%3D%22%231a0f0d%22/%3E%3Crect%20x%3D%2272.1%22%20y%3D%22205.7%22%20width%3D%2265.10000000000001%22%20height%3D%2218.6%22%20rx%3D%229.3%22%20fill%3D%22%231a0f0d%22/%3E%3Crect%20x%3D%2290.69999999999999%22%20y%3D%22258.4%22%20width%3D%2240.300000000000004%22%20height%3D%2218.6%22%20rx%3D%229.3%22%20fill%3D%22%231a0f0d%22/%3E%3C/svg%3E">
+<meta name="description" content="Já Aí: entregas noturnas de bebidas em Guimarães. Escolhe, vê logo o custo de entrega e paga à porta.">
 <meta name="theme-color" content="#120d18">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -27,8 +28,8 @@ button{cursor:pointer;border:0;background:none}
 <style>
 .top{position:sticky;top:0;z-index:20;background:rgba(18,13,24,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;gap:12px}
-.logo{display:flex;align-items:center;gap:10px;font:800 19px Archivo,sans-serif}
-.logo i{width:34px;height:34px;border-radius:11px;background:var(--acc);display:grid;place-items:center}
+.logo{display:flex;align-items:center;gap:10px;font:900 24px Archivo,sans-serif;letter-spacing:-.01em}
+.logo i{width:38px;height:38px;border-radius:11px;background:var(--acc);display:grid;place-items:center}
 .pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;padding:7px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
 .pill b{width:8px;height:8px;border-radius:50%;background:var(--mute)}
 .pill.on b{background:var(--ok);box-shadow:0 0 0 4px rgba(95,209,139,.18)}
@@ -36,7 +37,7 @@ button{cursor:pointer;border:0;background:none}
 </style>
 <header class="top">
   <div class="wrap">
-    <div class="logo"><i><svg width="18" height="18" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2a11 11 0 1 0 9 17A9 9 0 0 1 13 2z" fill="#1a0f0d"/></svg></i>Bebidas à porta</div>
+    <div class="logo"><i><svg width="30" height="30" viewBox="40 40 432 432" aria-hidden="true"><path d="M286,401.0 C258.1,354.5 177.5,292.5 177.5,184.0 A108.5,108.5 0 1 1 394.5,184.0 C394.5,292.5 313.9,354.5 286,401.0 Z" fill="#1a0f0d"/><circle cx="279.8" cy="184.0" r="58.9" fill="#f2c14e"/><circle cx="307.7" cy="165.4" r="49.6" fill="#1a0f0d"/><rect x="53.5" y="153.0" width="89.9" height="18.6" rx="9.3" fill="#1a0f0d"/><rect x="72.1" y="205.7" width="65.10000000000001" height="18.6" rx="9.3" fill="#1a0f0d"/><rect x="90.69999999999999" y="258.4" width="40.300000000000004" height="18.6" rx="9.3" fill="#1a0f0d"/></svg></i>Já Aí</div>
     <span class="pill" id="estado"><b></b><span>A carregar…</span></span>
   </div>
 </header>
@@ -57,8 +58,8 @@ button{cursor:pointer;border:0;background:none}
 <section class="hero">
   <div class="wrap">
     <div>
-      <h1>Bebidas geladas à porta, <em>pela noite dentro.</em></h1>
-      <p>Escolhe, indica a tua zona e vês logo quanto pagas de entrega. Pagas só quando chegarmos.</p>
+      <h1>Bebidas geladas? <em>Já aí.</em></h1>
+      <p>Escolhe as bebidas, diz-nos onde estás e vês logo quanto custa a entrega. Pagas só quando chegarmos.</p>
       <div class="factos">
         <span class="facto"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="fTempo">20 a 40 min</span></span>
         <span class="facto"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/></svg>Pagas à porta</span>
@@ -285,14 +286,14 @@ footer a{color:var(--ink)}
 <div class="toast" id="toast" aria-live="polite"></div>
 <div class="idadeGate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gTit">
   <div class="cx">
-    <svg width="46" height="46" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2a11 11 0 1 0 9 17A9 9 0 0 1 13 2z" fill="#ff5b4a"/></svg>
+    <svg width="64" height="64" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#ff5b4a"/><path d="M286,401.0 C258.1,354.5 177.5,292.5 177.5,184.0 A108.5,108.5 0 1 1 394.5,184.0 C394.5,292.5 313.9,354.5 286,401.0 Z" fill="#1a0f0d"/><circle cx="279.8" cy="184.0" r="58.9" fill="#f2c14e"/><circle cx="307.7" cy="165.4" r="49.6" fill="#1a0f0d"/><rect x="53.5" y="153.0" width="89.9" height="18.6" rx="9.3" fill="#1a0f0d"/><rect x="72.1" y="205.7" width="65.10000000000001" height="18.6" rx="9.3" fill="#1a0f0d"/><rect x="90.69999999999999" y="258.4" width="40.300000000000004" height="18.6" rx="9.3" fill="#1a0f0d"/></svg>
     <h2 id="gTit">Tens 18 anos ou mais?</h2>
     <p id="gTxt">Vendemos bebidas alcoólicas apenas a maiores de 18 anos. Pedimos o documento de identificação na entrega.</p>
     <div class="botoes"><button class="go" id="gSim" type="button">Sim, tenho 18 ou mais</button><button class="vol" id="gNao" type="button">Não</button></div>
   </div>
 </div>
 <footer>
-  <p><strong style="color:var(--ink)">Bebidas à porta</strong> · Guimarães</p>
+  <p><strong style="color:var(--ink)">Já Aí</strong> · bebidas à porta, à noite · Guimarães</p>
   <p><span id="fHor"></span> · <a id="fTel" href="#"></a></p>
 </footer>
 
