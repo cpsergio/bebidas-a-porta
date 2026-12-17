@@ -536,14 +536,30 @@ const infoGps = (txt, tipo, extra) => {
   e.textContent = txt;
   if (extra) { const b = document.createElement('button'); b.type = 'button'; b.id = 'semGps'; b.textContent = extra; e.appendChild(document.createElement('br')); e.appendChild(b); }
 };
+const comTempo = (url, ms) => {
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
+  return fetch(url, {signal: c.signal}).then(r => { clearTimeout(t); if (!r.ok) throw new Error(r.status); return r.json(); });
+};
+const juntar = (rua, cp, terra) => [rua, [cp, terra].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+// 1.º OpenStreetMap (Nominatim); se falhar ou não tiver rua, 2.º Photon (também OpenStreetMap)
 const moradaDe = async (lat, lng) => {
+  let parcial = null;
   try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=pt`);
-    const j = await r.json(), a = j.address || {};
-    const rua = a.road || a.pedestrian || a.footway || a.neighbourhood || '';
+    const j = await comTempo(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=pt`, 7000);
+    const a = j.address || {};
+    const rua = a.road || a.pedestrian || a.footway || a.residential || a.path || '';
     const terra = a.village || a.town || a.suburb || a.city_district || a.city || a.municipality || '';
-    return {rua: [rua, [a.postcode, terra].filter(Boolean).join(' ')].filter(Boolean).join(', '), porta: a.house_number || ''};
-  } catch (e) { return null; }
+    if (rua) return {rua: juntar(rua, a.postcode, terra), porta: a.house_number || ''};
+    if (terra) parcial = {rua: juntar('', a.postcode, terra), porta: a.house_number || '', incompleta: true};
+  } catch (e) {}
+  try {
+    const j = await comTempo(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}&lang=default&limit=1`, 7000);
+    const a = (j.features && j.features[0] && j.features[0].properties) || {};
+    const rua = a.street || (a.type === 'street' ? a.name : '') || '';
+    const terra = a.locality || a.district || a.city || a.county || '';
+    if (rua || terra) return {rua: juntar(rua, a.postcode, terra), porta: a.housenumber || '', incompleta: !rua};
+  } catch (e) {}
+  return parcial;
 };
 $('#gps').addEventListener('click', () => {
   if (!navigator.geolocation) { infoGps('Este telemóvel não permite obter a localização. Escreve a morada e escolhe a zona.', 'mau'); return; }
@@ -561,6 +577,13 @@ $('#gps').addEventListener('click', () => {
     const m = await moradaDe(lat, lng);
     if (m && m.rua) $('#morada').value = m.rua;
     if (m && m.porta && !$('#porta').value.trim()) $('#porta').value = m.porta;
+    if (!m || m.incompleta) {
+      const e = $('#gpsInfo'), p = document.createElement('p');
+      p.style.margin = '8px 0 0'; p.style.color = 'var(--sup)';
+      p.textContent = 'Não conseguimos identificar a rua. Escreve-a no campo "Rua e localidade" (a zona já está certa).';
+      e.appendChild(p);
+      if (!m) $('#morada').focus();
+    }
     $('#gps').disabled = false; $('#gpsTxt').textContent = 'Atualizar a localização';
     desenharPainel();
     if (!$('#porta').value.trim()) $('#porta').focus();
