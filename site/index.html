@@ -3,116 +3,181 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bebidas à porta · Guimarães</title>
+<title>Bebidas à porta, Guimarães</title>
 <meta name="description" content="Entregas noturnas de bebidas em Guimarães. Escolhe os produtos, vê logo o custo de entrega e encomenda.">
-<meta name="theme-color" content="#ff5b4a">
+<meta name="theme-color" content="#0f1b2d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#16111d;--card:#211a2b;--line:#352b42;--ink:#f4efe7;--mute:#b3a9bf;--acc:#ff5b4a;--sup:#f2c14e;--esc:#1a0f0d}
+:root{color-scheme:dark;
+  --noite:#0f1b2d;--noite2:#16263d;--azul:#1f3350;--linha:#2a4060;
+  --papel:#f6efe0;--mute:#9fb0c6;--lamp:#ffb238;--lamp2:#ffd27a;--tinta:#1a1206;--erro:#ff8f7a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--noite);color:var(--papel);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Bricolage Grotesque",Figtree,sans-serif;line-height:1;margin:0;letter-spacing:-.02em}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--sup);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
-.small{font-size:13px;color:var(--mute)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:focus-visible{outline:3px solid var(--lamp2);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+.small{font-size:14px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* ---------- topo ---------- */
+header{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 78% 8%,#24406a 0%,var(--noite) 60%)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px;max-width:1200px;margin:0 auto;position:relative;z-index:2}
+.logo{font:800 21px "Bricolage Grotesque",sans-serif;display:flex;align-items:center;gap:10px;letter-spacing:-.02em}
+.logo i{width:30px;height:30px;border-radius:50%;background:var(--lamp);box-shadow:0 0 18px 2px rgba(255,178,56,.55);display:grid;place-items:center}
+.estado{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;padding:7px 14px;border-radius:99px;background:rgba(255,178,56,.12);color:var(--lamp2);border:1px solid rgba(255,178,56,.35)}
+.estado::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--lamp);box-shadow:0 0 8px var(--lamp)}
+.estado.off{background:rgba(159,176,198,.1);color:var(--mute);border-color:var(--linha)}
+.estado.off::before{background:var(--mute);box-shadow:none}
+.hero{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;align-items:end;padding:28px 20px 0;max-width:1200px;margin:0 auto}
+.hero .txt{padding-bottom:56px}
+.hero h1{font-size:clamp(44px,8vw,92px);font-weight:800;font-variation-settings:"opsz" 96;letter-spacing:-.04em;line-height:.92}
+.hero p{max-width:30em;font-size:18px;margin:22px 0 0;color:#d6dfeb}
+.cta{display:inline-flex;align-items:center;margin-top:26px;min-height:54px;padding:0 26px;border-radius:99px;background:var(--lamp);color:var(--tinta);font-weight:700;font-size:17px;text-decoration:none;box-shadow:0 10px 30px -8px rgba(255,178,56,.6)}
+.passos{display:flex;flex-wrap:wrap;gap:8px 22px;margin:26px 0 0;padding:0;list-style:none;color:var(--mute);font-size:15px}
+.passos li{display:flex;align-items:center;gap:8px}
+.passos b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--linha);color:var(--papel);font-size:13px}
+.fechado{display:none;margin-top:18px;background:rgba(255,143,122,.12);border:1px solid rgba(255,143,122,.4);color:#ffd1c6;padding:12px 16px;border-radius:14px;font-weight:600;max-width:30em}
+.cena{width:100%;height:auto;display:block;align-self:end}
+.cena .luz{animation:acende 1.6s ease-out .2s both}
+@keyframes acende{0%{opacity:0}30%{opacity:.6}40%{opacity:.15}100%{opacity:1}}
+@media(max-width:760px){.hero{grid-template-columns:1fr;padding-top:12px}.hero .txt{padding-bottom:8px}.cena{max-height:230px;margin:0 -20px;width:calc(100% + 40px)}}
+
+/* ---------- produtos ---------- */
+main.wrap{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:32px;padding-top:44px;padding-bottom:56px;align-items:start}
+@media(max-width:960px){main.wrap{grid-template-columns:1fr;padding-top:32px}}
+.cab{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:14px;margin-bottom:18px}
+.cab h2{font-size:clamp(32px,4.5vw,44px)}
+.busca{flex:0 1 300px;position:relative}
+.busca input{width:100%;padding:12px 16px 12px 44px;border-radius:99px;border:1px solid var(--linha);background:var(--noite2)}
+.busca svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);opacity:.6}
+.tools{display:flex;gap:8px;margin-bottom:20px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chip{flex:none;padding:10px 18px;min-height:44px;border-radius:99px;border:1px solid var(--linha);background:transparent;font-weight:600;color:#d6dfeb}
+.chip[aria-pressed=true]{background:var(--papel);color:var(--noite);border-color:var(--papel)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.p{background:var(--noite2);border:1px solid var(--azul);border-radius:22px;padding:10px 10px 14px;display:flex;flex-direction:column;gap:4px}
+.stage{border-radius:16px;height:128px;display:grid;place-items:center;margin-bottom:8px;background:radial-gradient(70% 80% at 50% 100%,color-mix(in srgb,var(--c) 45%,transparent),transparent 70%),#0c1625}
+.stage svg{height:108px;width:100%}
+.p .badge,.p h3,.p .row{padding:0 6px}
+.badge{font-size:13px;color:var(--mute);font-weight:500}
+.p h3{font:700 17px/1.25 Figtree,sans-serif;letter-spacing:0}
+.p .row{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:10px;gap:8px}
+.price{font:800 21px "Bricolage Grotesque",sans-serif}
+.add{background:var(--lamp);color:var(--tinta);border:0;border-radius:99px;min-width:44px;min-height:44px;font-weight:700;padding:0 16px}
+.qty{display:flex;align-items:center;gap:2px;background:var(--noite);border:1px solid var(--linha);border-radius:99px;padding:3px}
+.qty button{width:38px;height:38px;border-radius:50%;border:0;background:transparent;font-size:20px;line-height:1}
+.qty button:hover{background:var(--azul)}
+.qty span{min-width:22px;text-align:center;font-weight:700}
+.msg{color:var(--mute);padding:20px 0}
+@media(max-width:560px){.grid{grid-template-columns:1fr 1fr;gap:10px}.stage{height:104px}.stage svg{height:88px}.p .row{flex-wrap:wrap}.add{width:100%}.price{font-size:19px}.p h3{font-size:16px}.logo{font-size:18px}}
+
+/* ---------- encomenda (talão) ---------- */
+aside{background:var(--papel);color:var(--tinta);border-radius:24px 24px 6px 6px;padding:24px 22px 26px;position:sticky;top:16px;scroll-margin-top:16px}
+@media(max-width:960px){aside{position:static}}
+aside h2{font-size:30px;margin-bottom:6px}
+aside .small{color:#6b5e48}
+#cart{margin:6px 0 4px}
+.line{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed #d4c7ad}
+.line .qty{background:#fff;border-color:#d4c7ad}
+.line .qty button{width:32px;height:32px}
+.line .qty button:hover{background:#efe5d0}
+.empty{color:#6b5e48;padding:12px 0;border-bottom:1px dashed #d4c7ad;margin:0}
+label{display:block;font-size:14px;font-weight:700;margin:14px 0 5px}
+aside input:not([type=checkbox]),aside select,aside textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #d4c7ad;background:#fffdf7;color:var(--tinta)}
+aside input:focus,aside select:focus,aside textarea:focus{border-color:var(--tinta);outline:none;box-shadow:0 0 0 3px rgba(255,178,56,.45)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+@media(max-width:400px){.duo{grid-template-columns:1fr}}
+.sum{margin-top:18px;display:grid;gap:6px;padding-top:14px;border-top:2px solid var(--tinta)}
+.sum div{display:flex;justify-content:space-between}
+.total{font:800 30px "Bricolage Grotesque",sans-serif;padding-top:6px;margin-top:2px;align-items:baseline}
+.total span:first-child{font-size:20px}
+.note{font-size:14px;color:#9a5a00;font-weight:600;margin:4px 0 0}
+.note:empty,.erro:empty{display:none}
+.erro{font-size:14px;color:#b3261e;font-weight:600;margin:10px 0 0}
+.go{width:100%;margin-top:16px;min-height:56px;border:0;border-radius:99px;background:var(--noite);color:var(--papel);font-weight:700;font-size:17px}
+.go:not(:disabled):hover{background:var(--azul)}
+.go:disabled{opacity:.35;cursor:not-allowed}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin-top:16px;font-size:15px}
+.chk input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--noite)}
+#done{display:none;text-align:center;padding:6px 0}
+#done .num{font:800 52px "Bricolage Grotesque",sans-serif;margin:10px 0 6px;letter-spacing:-.03em}
+#done .ok{width:56px;height:56px;border-radius:50%;background:var(--lamp);display:grid;place-items:center;margin:0 auto 14px;animation:pop .4s ease-out}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.ghost{width:100%;min-height:50px;border-radius:99px;border:2px solid var(--tinta);background:transparent;margin-top:18px;font-weight:700;color:var(--tinta)}
+
+/* ---------- barra móvel e rodapé ---------- */
+.barra{display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:5;background:var(--lamp);color:var(--tinta);border:0;border-radius:99px;min-height:58px;padding:0 22px;font-weight:700;font-size:17px;justify-content:space-between;align-items:center;box-shadow:0 12px 30px -6px rgba(0,0,0,.6)}
+@media(max-width:960px){.barra.on{display:flex}body{padding-bottom:86px}}
+footer{border-top:1px solid var(--azul)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 30px;padding-top:26px;padding-bottom:40px;color:var(--mute);font-size:14px}
+footer p{margin:0}
+footer strong{color:var(--papel)}
 </style>
 </head>
 <body>
 
-<style>
-header{background:var(--acc);color:var(--esc)}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;max-width:1240px;margin:0 auto}
-.logo{font:800 20px Archivo,sans-serif;display:flex;align-items:center;gap:8px}
-.estado{font-weight:600;font-size:14px;background:var(--esc);color:var(--acc);padding:6px 12px;border-radius:99px}
-.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center;padding:24px 16px 32px;max-width:1240px;margin:0 auto}
-.hero h1{font-size:clamp(34px,6vw,52px);font-weight:800}
-.hero p{max-width:520px;font-size:17px;margin:14px 0 0}
-.hero svg{width:100%;height:auto;display:block}
-.fechado{display:none;margin-top:14px;background:var(--esc);color:var(--sup);padding:10px 14px;border-radius:12px;font-weight:600}
-@media(max-width:700px){.hero{grid-template-columns:1fr}.hero svg{max-height:190px}}
-</style>
 <header>
   <div class="top">
-    <div class="logo"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2a11 11 0 1 0 9 17A9 9 0 0 1 13 2z" fill="#1a0f0d"/></svg>Bebidas à porta</div>
+    <div class="logo"><i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1a7 7 0 1 0 6 10.5A5.6 5.6 0 0 1 8 1z" fill="#1a1206"/></svg></i>Bebidas à porta</div>
     <span class="estado" id="estado">A carregar…</span>
   </div>
   <div class="hero">
-    <div>
-      <h1>Bebidas entregues em casa, durante a noite.</h1>
-      <p>Escolhe os produtos, indica a tua zona e vês logo quanto pagas de entrega. Pagas só quando a encomenda chegar.</p>
-      <div class="fechado" id="fechado">Estamos fechados de momento. Podes ver os produtos, mas não enviar encomendas.</div>
+    <div class="txt">
+      <h1>Bebidas em casa, pela noite fora.</h1>
+      <p>Entregamos em Guimarães quando o resto já fechou. Escolhe os produtos, indica a zona e vês logo quanto custa a entrega. Pagas só quando chegar.</p>
+      <a class="cta" href="#produtos">Ver produtos</a>
+      <ol class="passos">
+        <li><b>1</b>Escolhe</li><li><b>2</b>Indica a morada</li><li><b>3</b>Pagas à porta</li>
+      </ol>
+      <div class="fechado" id="fechado">Estamos fechados de momento. Podes ver os produtos, mas só dá para encomendar dentro do horário.</div>
     </div>
-    <svg viewBox="0 0 420 220" aria-label="Estafeta de mota numa rua à noite">
-      <circle cx="350" cy="50" r="30" fill="#fff4d6"/><circle cx="362" cy="42" r="26" fill="#ff5b4a"/>
-      <rect x="0" y="80" width="60" height="140" fill="#2a1a1a"/><rect x="66" y="50" width="70" height="170" fill="#3a201c"/><rect x="142" y="96" width="54" height="124" fill="#2a1a1a"/><rect x="290" y="110" width="130" height="110" fill="#3a201c"/>
-      <g fill="#f2c14e"><rect x="80" y="70" width="12" height="14"/><rect x="108" y="100" width="12" height="14"/><rect x="80" y="130" width="12" height="14"/><rect x="12" y="100" width="10" height="12"/><rect x="306" y="130" width="14" height="14"/><rect x="380" y="130" width="14" height="14"/></g>
-      <rect x="0" y="196" width="420" height="24" fill="#1a0f0d"/>
-      <g transform="translate(170 120)">
-        <circle cx="20" cy="70" r="16" fill="#1a0f0d"/><circle cx="20" cy="70" r="7" fill="#b3a9bf"/>
-        <circle cx="120" cy="70" r="16" fill="#1a0f0d"/><circle cx="120" cy="70" r="7" fill="#b3a9bf"/>
-        <path d="M14 56h60l16-24h24l10 34H8z" fill="#f4efe7"/>
-        <rect x="16" y="18" width="40" height="34" rx="4" fill="#f2c14e"/><path d="M26 30h20M26 38h14" stroke="#1a0f0d" stroke-width="3"/>
-        <path d="M70 30l14-26h14l-6 30z" fill="#1a0f0d"/><circle cx="92" cy="-4" r="11" fill="#1a0f0d"/>
-        <path d="M114 32h18" stroke="#f4efe7" stroke-width="4"/><path d="M134 34l60-10v22z" fill="#fff4d6" opacity=".35"/>
+    <svg class="cena" viewBox="0 0 520 360" role="img" aria-label="Castelo de Guimarães à noite, com um candeeiro de rua aceso e um estafeta de mota">
+      <defs>
+        <radialGradient id="g" cx="50%" cy="0%" r="100%"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset="1" stop-color="#ffb238" stop-opacity="0"/></radialGradient>
+      </defs>
+      <g fill="#f6efe0" opacity=".7"><circle cx="40" cy="40" r="1.4"/><circle cx="150" cy="22" r="1"/><circle cx="250" cy="60" r="1.2"/><circle cx="470" cy="30" r="1.4"/><circle cx="330" cy="18" r="1"/><circle cx="90" cy="110" r="1"/></g>
+      <circle cx="420" cy="70" r="26" fill="#f6efe0"/><circle cx="432" cy="62" r="23" fill="#1d355a"/>
+      <!-- castelo -->
+      <g fill="#1a2d48">
+        <path d="M70 360V196h14v-12h12v12h12v-12h12v12h12v-12h12v12h14v-40h10v-12h10v12h10v-12h10v12h10v40h14v-12h12v12h12v-12h12v12h14v164z"/>
+        <path d="M176 156v-52h10v-12h8v12h8v-12h8v12h8v-12h8v12h10v52z"/>
+      </g>
+      <g fill="#ffb238" opacity=".85"><rect x="200" y="122" width="8" height="14" rx="4"/><rect x="104" y="220" width="7" height="12" rx="3.5"/><rect x="268" y="226" width="7" height="12" rx="3.5"/></g>
+      <!-- casas -->
+      <path d="M300 360V250l40-30 40 30v110z" fill="#22395a"/><path d="M380 360V270l34-24 34 24v90z" fill="#1a2d48"/><rect x="448" y="236" width="72" height="124" fill="#22395a"/>
+      <g fill="#ffd27a"><rect x="326" y="270" width="14" height="18"/><rect x="398" y="288" width="12" height="16"/><rect x="468" y="260" width="12" height="16"/><rect x="492" y="300" width="12" height="16"/></g>
+      <!-- candeeiro -->
+      <path class="luz" d="M222 106 150 360h180z" fill="url(#g)"/>
+      <rect x="236" y="98" width="5" height="262" fill="#0b1422"/><path d="M216 92h46l-8 14h-30z" fill="#0b1422"/><rect class="luz" x="224" y="104" width="30" height="5" rx="2.5" fill="#ffd27a"/>
+      <!-- rua -->
+      <rect x="0" y="330" width="520" height="30" fill="#0b1422"/>
+      <g fill="#2a4060"><rect x="20" y="343" width="40" height="4" rx="2"/><rect x="120" y="343" width="40" height="4" rx="2"/><rect x="360" y="343" width="40" height="4" rx="2"/><rect x="460" y="343" width="40" height="4" rx="2"/></g>
+      <!-- mota -->
+      <g transform="translate(110 262)">
+        <circle cx="18" cy="64" r="15" fill="#0b1422" stroke="#3a5478" stroke-width="3"/><circle cx="112" cy="64" r="15" fill="#0b1422" stroke="#3a5478" stroke-width="3"/>
+        <path d="M10 52h58l14-22h22l10 30H6z" fill="#f6efe0"/>
+        <rect x="14" y="14" width="40" height="34" rx="6" fill="#ffb238"/><path d="M24 26h20M24 34h12" stroke="#1a1206" stroke-width="3" stroke-linecap="round"/>
+        <path d="M64 28l14-24h14l-6 28z" fill="#0b1422"/><circle cx="86" cy="-6" r="11" fill="#0b1422"/>
+        <path d="M118 34l70-12v26z" fill="#ffd27a" opacity=".35"/>
       </g>
     </svg>
   </div>
 </header>
 
-<style>
-main.wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;padding-top:28px;padding-bottom:48px;align-items:start}
-@media(max-width:900px){main.wrap{grid-template-columns:1fr}}
-.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.tools input{flex:1 1 200px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
-.chip{padding:10px 16px;min-height:44px;border-radius:99px;border:1px solid var(--line);background:transparent}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
-.p{background:var(--card);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px}
-.p svg{height:92px;width:100%}
-.p h3{font:600 16px/1.25 Inter,sans-serif}
-.p .row{display:flex;align-items:center;justify-content:space-between;margin-top:auto;gap:8px}
-.price{font:800 18px Archivo,sans-serif}
-.add{background:var(--acc);color:var(--esc);border:0;border-radius:12px;min-width:44px;min-height:44px;font-weight:700;padding:0 14px}
-.qty{display:flex;align-items:center;gap:4px}
-.qty button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:transparent}
-.qty span{min-width:22px;text-align:center;font-weight:600}
-.badge{font-size:12px;color:var(--sup);font-weight:600}
-.msg{color:var(--mute);padding:20px 0}
-</style>
 <main class="wrap">
-<section aria-label="Produtos">
-  <h2 style="font-size:32px;margin-bottom:14px">Produtos</h2>
-  <div class="tools"><input id="q" type="search" placeholder="Procurar produto" aria-label="Procurar produto"></div>
+<section aria-label="Produtos" id="produtos" style="scroll-margin-top:16px">
+  <div class="cab">
+    <h2>O que te levamos</h2>
+    <div class="busca"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Procurar produto" aria-label="Procurar produto"></div>
+  </div>
   <div class="tools" id="cats"></div>
   <div class="grid" id="grid"><p class="msg">A carregar produtos…</p></div>
 </section>
 
-<style>
-aside{background:var(--card);border-radius:20px;padding:20px;position:sticky;top:16px}
-@media(max-width:900px){aside{position:static}}
-aside h2{font-size:26px;margin-bottom:12px}
-.line{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
-.line .qty button{width:34px;height:34px}
-.empty{color:var(--mute);padding:10px 0}
-label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
-aside input:not([type=checkbox]),aside select,aside textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
-.sum{margin-top:14px;display:grid;gap:4px}
-.sum div{display:flex;justify-content:space-between}
-.total{font:800 26px Archivo,sans-serif;border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
-.note{font-size:14px;color:var(--sup);margin:6px 0 0}
-.erro{font-size:14px;color:#ff8a7d;margin:8px 0 0}
-.go{width:100%;margin-top:14px;min-height:52px;border:0;border-radius:14px;background:var(--acc);color:var(--esc);font-weight:700;font-size:17px}
-.go:disabled{opacity:.45;cursor:not-allowed}
-.chk{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin-top:14px}
-.chk input{width:22px;height:22px;flex:none;margin-top:2px}
-#done{display:none;text-align:center;padding:10px 0}
-#done .num{font:800 44px Archivo,sans-serif;color:var(--sup);margin:8px 0}
-.ghost{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;margin-top:16px}
-</style>
 <aside aria-label="Encomenda">
   <div id="formArea">
     <h2>A tua encomenda</h2>
@@ -120,17 +185,17 @@ aside input:not([type=checkbox]),aside select,aside textarea{width:100%;padding:
     <form id="f" novalidate>
       <label for="zona">Zona de entrega</label>
       <select id="zona"></select>
-      <p class="small" id="zinfo"></p>
-      <label for="nome">Nome</label>
-      <input id="nome" autocomplete="name" maxlength="80">
-      <label for="tel">Telemóvel</label>
-      <input id="tel" type="tel" autocomplete="tel" inputmode="tel" maxlength="30">
+      <p class="small" id="zinfo" style="margin:6px 0 0"></p>
+      <div class="duo">
+        <div><label for="nome">Nome</label><input id="nome" autocomplete="name" maxlength="80"></div>
+        <div><label for="tel">Telemóvel</label><input id="tel" type="tel" autocomplete="tel" inputmode="tel" maxlength="30"></div>
+      </div>
       <label for="morada">Morada completa</label>
       <textarea id="morada" rows="2" autocomplete="street-address" maxlength="200"></textarea>
-      <label for="pag">Pagamento na entrega</label>
-      <select id="pag"><option>MB WAY</option><option>Multibanco (TPA)</option><option>Dinheiro</option></select>
-      <label for="obs">Observações (opcional)</label>
-      <input id="obs" placeholder="Ex.: tocar no 2.º esq." maxlength="200">
+      <div class="duo">
+        <div><label for="pag">Pagas na entrega com</label><select id="pag"><option>MB WAY</option><option>Multibanco (TPA)</option><option>Dinheiro</option></select></div>
+        <div><label for="obs">Observações</label><input id="obs" placeholder="Ex.: 2.º esq." maxlength="200"></div>
+      </div>
       <div class="sum">
         <div><span>Produtos</span><span id="sSub">0,00 €</span></div>
         <div><span>Entrega</span><span id="sFee">—</span></div>
@@ -143,25 +208,22 @@ aside input:not([type=checkbox]),aside select,aside textarea{width:100%;padding:
     </form>
   </div>
   <div id="done" role="status">
+    <div class="ok" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" fill="none" stroke="#1a1206" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <h2>Encomenda recebida</h2>
     <div class="num" id="dNum"></div>
-    <p id="dTot" style="margin:0;font-size:18px"></p>
+    <p id="dTot" style="margin:0;font-size:18px;font-weight:600"></p>
     <p class="small" id="dTxt"></p>
     <button class="ghost" id="nova" type="button">Fazer nova encomenda</button>
   </div>
 </aside>
 </main>
 
-<style>
-.barra{display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:5;background:var(--acc);color:var(--esc);border:0;border-radius:16px;min-height:56px;padding:0 18px;font-weight:700;font-size:17px;justify-content:space-between;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}
-@media(max-width:900px){.barra.on{display:flex}body{padding-bottom:84px}}
-footer{border-top:1px solid var(--line);padding:24px 16px 40px;text-align:center;color:var(--mute);font-size:14px}
-footer p{margin:4px 0}
-</style>
-<button class="barra" id="barra" type="button"><span id="bQt"></span><span>Ver encomenda · <span id="bTot"></span></span></button>
+<button class="barra" id="barra" type="button"><span id="bQt"></span><span>Ver encomenda, <span id="bTot"></span></span></button>
 <footer>
-  <p><strong style="color:var(--ink)">Bebidas à porta</strong> · Guimarães · <span id="fHor"></span> · <span id="fTel"></span></p>
-  <p>Proibida a venda de bebidas alcoólicas a menores de 18 anos e a pessoas visivelmente embriagadas. Seja responsável.</p>
+  <div class="wrap">
+    <p><strong>Bebidas à porta</strong>, Guimarães. <span id="fHor"></span>. Contacto: <span id="fTel"></span></p>
+    <p>Proibida a venda de álcool a menores de 18 anos e a pessoas visivelmente embriagadas.</p>
+  </div>
 </footer>
 
 <script>
@@ -178,14 +240,14 @@ const guarda = {
 
 let C = null, cart = guarda.ler('carrinho', {}), cat = 'Todos', aEnviar = false;
 
-const cores = ['#d62e2e', '#1f5fbf', '#1f8a3c', '#6b1023', '#c9d36a', '#e8d48a', '#9fd3e6', '#c8822b', '#f2c14e', '#7cc4f0'];
+const cores = ['#e0533d', '#3d7be0', '#2f9e5b', '#8c1d3a', '#c7cf5a', '#e9c46a', '#7fc8de', '#c97b2a', '#ffb238', '#9b7be0'];
 const cor = id => cores[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % cores.length];
 const forma = c => /cerveja/i.test(c) ? 'pack' : /sem/i.test(c) ? 'lata' : /extra/i.test(c) ? 'saco' : 'garrafa';
 const pic = (f, c) => {
-  if (f === 'lata') return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="34" y="18" width="32" height="70" rx="6" fill="${c}"/><rect x="36" y="14" width="28" height="6" rx="2" fill="#b3a9bf"/><rect x="34" y="44" width="32" height="14" fill="#fff" opacity=".85"/></svg>`;
-  if (f === 'pack') return `<svg viewBox="0 0 100 100" aria-hidden="true">${[18, 40, 62].map(x => `<rect x="${x}" y="22" width="20" height="58" rx="5" fill="${c}"/><rect x="${x + 5}" y="14" width="10" height="10" fill="${c}"/>`).join('')}<rect x="12" y="52" width="76" height="30" rx="4" fill="#f4efe7"/></svg>`;
-  if (f === 'saco') return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M28 16h44l6 72H22z" fill="${c}"/><rect x="28" y="12" width="44" height="8" rx="2" fill="#f4efe7"/><circle cx="50" cy="52" r="12" fill="#fff" opacity=".7"/></svg>`;
-  return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="44" y="6" width="12" height="22" rx="2" fill="${c}"/><path d="M44 28q-12 8-12 22v40h36V50q0-14-12-22z" fill="${c}"/><rect x="34" y="56" width="32" height="20" fill="#f4efe7" opacity=".9"/></svg>`;
+  if (f === 'lata') return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="34" y="18" width="32" height="70" rx="6" fill="${c}"/><rect x="36" y="14" width="28" height="6" rx="2" fill="#9aa6b8"/><rect x="34" y="44" width="32" height="14" fill="#f6efe0" opacity=".9"/></svg>`;
+  if (f === 'pack') return `<svg viewBox="0 0 100 100" aria-hidden="true">${[18, 40, 62].map(x => `<rect x="${x}" y="22" width="20" height="58" rx="5" fill="${c}"/><rect x="${x + 5}" y="14" width="10" height="10" fill="${c}"/>`).join('')}<rect x="12" y="52" width="76" height="30" rx="4" fill="#f6efe0"/></svg>`;
+  if (f === 'saco') return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M28 16h44l6 72H22z" fill="${c}"/><rect x="28" y="12" width="44" height="8" rx="2" fill="#f6efe0"/><circle cx="50" cy="52" r="12" fill="#fff" opacity=".7"/></svg>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="44" y="6" width="12" height="22" rx="2" fill="${c}"/><path d="M44 28q-12 8-12 22v40h36V50q0-14-12-22z" fill="${c}"/><rect x="34" y="56" width="32" height="20" fill="#f6efe0" opacity=".9"/></svg>`;
 };
 
 const ctrl = (id, small) => {
@@ -203,7 +265,7 @@ const drawGrid = () => {
   if (!C) return;
   const q = $('#q').value.trim().toLowerCase();
   const list = C.produtos.filter(p => (cat === 'Todos' || p.categoria === cat) && p.nome.toLowerCase().includes(q));
-  $('#grid').innerHTML = list.length ? list.map(p => `<article class="p">${pic(forma(p.categoria), cor(p.id))}<span class="badge">${esc(p.categoria)}</span><h3>${esc(p.nome)}</h3><div class="row"><span class="price">${eur(p.preco)}</span>${ctrl(p.id)}</div></article>`).join('') : '<p class="msg">Nenhum produto encontrado.</p>';
+  $('#grid').innerHTML = list.length ? list.map(p => `<article class="p"><div class="stage" style="--c:${cor(p.id)}">${pic(forma(p.categoria), cor(p.id))}</div><span class="badge">${esc(p.categoria)}</span><h3>${esc(p.nome)}</h3><div class="row"><span class="price">${eur(p.preco)}</span>${ctrl(p.id)}</div></article>`).join('') : '<p class="msg">Nenhum produto encontrado.</p>';
 };
 
 const calc = () => {
@@ -218,7 +280,7 @@ const drawCart = () => {
   if (!C) return;
   const {items, sub, z, fee, tot} = calc();
   $('#cart').innerHTML = items.length ? items.map(p => `<div class="line"><div><div>${esc(p.nome)}</div><div class="small">${eur(p.preco * cart[p.id])}</div></div>${ctrl(p.id, 1)}</div>`).join('') : '<p class="empty">Ainda não escolheste produtos.</p>';
-  $('#zinfo').textContent = z ? `Taxa ${eur(z.taxa)} · chega em ${z.tempo}` : '';
+  $('#zinfo').textContent = z ? `Entrega ${eur(z.taxa)}, chega em ${z.tempo}` : '';
   $('#sSub').textContent = eur(sub);
   $('#sFee').textContent = !items.length ? '—' : fee === 0 ? 'Grátis' : eur(fee);
   $('#sTot').textContent = eur(tot);
@@ -233,7 +295,7 @@ const drawCart = () => {
   $('#barra').classList.toggle('on', n > 0 && $('#formArea').style.display !== 'none');
   $('#bQt').textContent = n === 1 ? '1 artigo' : n + ' artigos';
   $('#bTot').textContent = eur(tot);
-  $('#go').textContent = aEnviar ? 'A enviar…' : `Confirmar encomenda · ${eur(tot)}`;
+  $('#go').textContent = aEnviar ? 'A enviar…' : `Confirmar encomenda, ${eur(tot)}`;
 };
 
 const tudo = () => {
@@ -244,11 +306,12 @@ const tudo = () => {
 
 const aplicar = c => {
   C = c;
-  $('#estado').textContent = c.config.aberto ? `Aberto ${c.config.horario}` : 'Fechado agora';
+  $('#estado').textContent = c.config.aberto ? `Aberto, ${c.config.horario}` : 'Fechado agora';
+  $('#estado').classList.toggle('off', !c.config.aberto);
   $('#fechado').style.display = c.config.aberto ? 'none' : 'block';
   $('#fHor').textContent = 'Entregas ' + c.config.horario;
   $('#fTel').textContent = c.config.contacto;
-  $('#zona').innerHTML = c.zonas.map((z, i) => `<option value="${i}">${esc(z.nome)} · ${eur(z.taxa)}</option>`).join('');
+  $('#zona').innerHTML = c.zonas.map((z, i) => `<option value="${i}">${esc(z.nome)} (${eur(z.taxa)})</option>`).join('');
   const d = guarda.ler('dados', {});
   for (const k of ['nome', 'tel', 'morada']) if (d[k]) $('#' + k).value = d[k];
   if (d.pag) $('#pag').value = d.pag;
