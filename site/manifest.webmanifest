@@ -1,0 +1,17 @@
+{
+  "name": "Já Aí · Bebidas à porta",
+  "short_name": "Já Aí",
+  "description": "Bebidas entregues à porta, à noite, em Guimarães.",
+  "lang": "pt-PT",
+  "start_url": "/?origem=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#120d18",
+  "theme_color": "#120d18",
+  "icons": [
+    { "src": "/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
