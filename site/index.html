@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bebidas à porta · Guimarães</title>
+<meta name="description" content="Entregas noturnas de bebidas em Guimarães. Escolhe os produtos, vê logo o custo de entrega e encomenda.">
+<meta name="theme-color" content="#ff5b4a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#16111d;--card:#211a2b;--line:#352b42;--ink:#f4efe7;--mute:#b3a9bf;--acc:#ff5b4a;--sup:#f2c14e;--esc:#1a0f0d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sup);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.small{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--acc);color:var(--esc)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;max-width:1240px;margin:0 auto}
+.logo{font:800 20px Archivo,sans-serif;display:flex;align-items:center;gap:8px}
+.estado{font-weight:600;font-size:14px;background:var(--esc);color:var(--acc);padding:6px 12px;border-radius:99px}
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center;padding:24px 16px 32px;max-width:1240px;margin:0 auto}
+.hero h1{font-size:clamp(34px,6vw,52px);font-weight:800}
+.hero p{max-width:520px;font-size:17px;margin:14px 0 0}
+.hero svg{width:100%;height:auto;display:block}
+.fechado{display:none;margin-top:14px;background:var(--esc);color:var(--sup);padding:10px 14px;border-radius:12px;font-weight:600}
+@media(max-width:700px){.hero{grid-template-columns:1fr}.hero svg{max-height:190px}}
+</style>
+<header>
+  <div class="top">
+    <div class="logo"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2a11 11 0 1 0 9 17A9 9 0 0 1 13 2z" fill="#1a0f0d"/></svg>Bebidas à porta</div>
+    <span class="estado" id="estado">A carregar…</span>
+  </div>
+  <div class="hero">
+    <div>
+      <h1>Bebidas entregues em casa, durante a noite.</h1>
+      <p>Escolhe os produtos, indica a tua zona e vês logo quanto pagas de entrega. Pagas só quando a encomenda chegar.</p>
+      <div class="fechado" id="fechado">Estamos fechados de momento. Podes ver os produtos, mas não enviar encomendas.</div>
+    </div>
+    <svg viewBox="0 0 420 220" aria-label="Estafeta de mota numa rua à noite">
+      <circle cx="350" cy="50" r="30" fill="#fff4d6"/><circle cx="362" cy="42" r="26" fill="#ff5b4a"/>
+      <rect x="0" y="80" width="60" height="140" fill="#2a1a1a"/><rect x="66" y="50" width="70" height="170" fill="#3a201c"/><rect x="142" y="96" width="54" height="124" fill="#2a1a1a"/><rect x="290" y="110" width="130" height="110" fill="#3a201c"/>
+      <g fill="#f2c14e"><rect x="80" y="70" width="12" height="14"/><rect x="108" y="100" width="12" height="14"/><rect x="80" y="130" width="12" height="14"/><rect x="12" y="100" width="10" height="12"/><rect x="306" y="130" width="14" height="14"/><rect x="380" y="130" width="14" height="14"/></g>
+      <rect x="0" y="196" width="420" height="24" fill="#1a0f0d"/>
+      <g transform="translate(170 120)">
+        <circle cx="20" cy="70" r="16" fill="#1a0f0d"/><circle cx="20" cy="70" r="7" fill="#b3a9bf"/>
+        <circle cx="120" cy="70" r="16" fill="#1a0f0d"/><circle cx="120" cy="70" r="7" fill="#b3a9bf"/>
+        <path d="M14 56h60l16-24h24l10 34H8z" fill="#f4efe7"/>
+        <rect x="16" y="18" width="40" height="34" rx="4" fill="#f2c14e"/><path d="M26 30h20M26 38h14" stroke="#1a0f0d" stroke-width="3"/>
+        <path d="M70 30l14-26h14l-6 30z" fill="#1a0f0d"/><circle cx="92" cy="-4" r="11" fill="#1a0f0d"/>
+        <path d="M114 32h18" stroke="#f4efe7" stroke-width="4"/><path d="M134 34l60-10v22z" fill="#fff4d6" opacity=".35"/>
+      </g>
+    </svg>
+  </div>
+</header>
+
+<style>
+main.wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;padding-top:28px;padding-bottom:48px;align-items:start}
+@media(max-width:900px){main.wrap{grid-template-columns:1fr}}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tools input{flex:1 1 200px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.chip{padding:10px 16px;min-height:44px;border-radius:99px;border:1px solid var(--line);background:transparent}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.p{background:var(--card);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.p svg{height:92px;width:100%}
+.p h3{font:600 16px/1.25 Inter,sans-serif}
+.p .row{display:flex;align-items:center;justify-content:space-between;margin-top:auto;gap:8px}
+.price{font:800 18px Archivo,sans-serif}
+.add{background:var(--acc);color:var(--esc);border:0;border-radius:12px;min-width:44px;min-height:44px;font-weight:700;padding:0 14px}
+.qty{display:flex;align-items:center;gap:4px}
+.qty button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:transparent}
+.qty span{min-width:22px;text-align:center;font-weight:600}
+.badge{font-size:12px;color:var(--sup);font-weight:600}
+.msg{color:var(--mute);padding:20px 0}
+</style>
+<main class="wrap">
+<section aria-label="Produtos">
+  <h2 style="font-size:32px;margin-bottom:14px">Produtos</h2>
+  <div class="tools"><input id="q" type="search" placeholder="Procurar produto" aria-label="Procurar produto"></div>
+  <div class="tools" id="cats"></div>
+  <div class="grid" id="grid"><p class="msg">A carregar produtos…</p></div>
+</section>
+
+<style>
+aside{background:var(--card);border-radius:20px;padding:20px;position:sticky;top:16px}
+@media(max-width:900px){aside{position:static}}
+aside h2{font-size:26px;margin-bottom:12px}
+.line{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.line .qty button{width:34px;height:34px}
+.empty{color:var(--mute);padding:10px 0}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+aside input:not([type=checkbox]),aside select,aside textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.sum{margin-top:14px;display:grid;gap:4px}
+.sum div{display:flex;justify-content:space-between}
+.total{font:800 26px Archivo,sans-serif;border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
+.note{font-size:14px;color:var(--sup);margin:6px 0 0}
+.erro{font-size:14px;color:#ff8a7d;margin:8px 0 0}
+.go{width:100%;margin-top:14px;min-height:52px;border:0;border-radius:14px;background:var(--acc);color:var(--esc);font-weight:700;font-size:17px}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin-top:14px}
+.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+#done{display:none;text-align:center;padding:10px 0}
+#done .num{font:800 44px Archivo,sans-serif;color:var(--sup);margin:8px 0}
+.ghost{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;margin-top:16px}
+</style>
+<aside aria-label="Encomenda">
+  <div id="formArea">
+    <h2>A tua encomenda</h2>
+    <div id="cart"></div>
+    <form id="f" novalidate>
+      <label for="zona">Zona de entrega</label>
+      <select id="zona"></select>
+      <p class="small" id="zinfo"></p>
+      <label for="nome">Nome</label>
+      <input id="nome" autocomplete="name" maxlength="80">
+      <label for="tel">Telemóvel</label>
+      <input id="tel" type="tel" autocomplete="tel" inputmode="tel" maxlength="30">
+      <label for="morada">Morada completa</label>
+      <textarea id="morada" rows="2" autocomplete="street-address" maxlength="200"></textarea>
+      <label for="pag">Pagamento na entrega</label>
+      <select id="pag"><option>MB WAY</option><option>Multibanco (TPA)</option><option>Dinheiro</option></select>
+      <label for="obs">Observações (opcional)</label>
+      <input id="obs" placeholder="Ex.: tocar no 2.º esq." maxlength="200">
+      <div class="sum">
+        <div><span>Produtos</span><span id="sSub">0,00 €</span></div>
+        <div><span>Entrega</span><span id="sFee">—</span></div>
+        <div class="total"><span>Total</span><span id="sTot">0,00 €</span></div>
+        <p class="note" id="aviso"></p>
+      </div>
+      <label class="chk"><input type="checkbox" id="idade"> Tenho 18 anos ou mais e mostro o documento de identificação na entrega.</label>
+      <p class="erro" id="erro" role="alert"></p>
+      <button class="go" id="go" type="submit" disabled>Confirmar encomenda</button>
+    </form>
+  </div>
+  <div id="done" role="status">
+    <h2>Encomenda recebida</h2>
+    <div class="num" id="dNum"></div>
+    <p id="dTot" style="margin:0;font-size:18px"></p>
+    <p class="small" id="dTxt"></p>
+    <button class="ghost" id="nova" type="button">Fazer nova encomenda</button>
+  </div>
+</aside>
+</main>
+
+<style>
+.barra{display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:5;background:var(--acc);color:var(--esc);border:0;border-radius:16px;min-height:56px;padding:0 18px;font-weight:700;font-size:17px;justify-content:space-between;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+@media(max-width:900px){.barra.on{display:flex}body{padding-bottom:84px}}
+footer{border-top:1px solid var(--line);padding:24px 16px 40px;text-align:center;color:var(--mute);font-size:14px}
+footer p{margin:4px 0}
+</style>
+<button class="barra" id="barra" type="button"><span id="bQt"></span><span>Ver encomenda · <span id="bTot"></span></span></button>
+<footer>
+  <p><strong style="color:var(--ink)">Bebidas à porta</strong> · Guimarães · <span id="fHor"></span> · <span id="fTel"></span></p>
+  <p>Proibida a venda de bebidas alcoólicas a menores de 18 anos e a pessoas visivelmente embriagadas. Seja responsável.</p>
+</footer>
+
+<script>
+{
+const SERVIDOR = 'https://script.google.com/macros/s/AKfycbziynESVi3fJcLsC6nQsZ04cw3Q7v9PswAT9iYHjg6eD_l_CyCws3zMtL3y9pBdz6xv/exec';
+
+const $ = s => document.querySelector(s);
+const eur = v => v.toFixed(2).replace('.', ',') + ' €';
+const esc = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const guarda = {
+  ler(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  por(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+
+let C = null, cart = guarda.ler('carrinho', {}), cat = 'Todos', aEnviar = false;
+
+const cores = ['#d62e2e', '#1f5fbf', '#1f8a3c', '#6b1023', '#c9d36a', '#e8d48a', '#9fd3e6', '#c8822b', '#f2c14e', '#7cc4f0'];
+const cor = id => cores[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % cores.length];
+const forma = c => /cerveja/i.test(c) ? 'pack' : /sem/i.test(c) ? 'lata' : /extra/i.test(c) ? 'saco' : 'garrafa';
+const pic = (f, c) => {
+  if (f === 'lata') return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="34" y="18" width="32" height="70" rx="6" fill="${c}"/><rect x="36" y="14" width="28" height="6" rx="2" fill="#b3a9bf"/><rect x="34" y="44" width="32" height="14" fill="#fff" opacity=".85"/></svg>`;
+  if (f === 'pack') return `<svg viewBox="0 0 100 100" aria-hidden="true">${[18, 40, 62].map(x => `<rect x="${x}" y="22" width="20" height="58" rx="5" fill="${c}"/><rect x="${x + 5}" y="14" width="10" height="10" fill="${c}"/>`).join('')}<rect x="12" y="52" width="76" height="30" rx="4" fill="#f4efe7"/></svg>`;
+  if (f === 'saco') return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M28 16h44l6 72H22z" fill="${c}"/><rect x="28" y="12" width="44" height="8" rx="2" fill="#f4efe7"/><circle cx="50" cy="52" r="12" fill="#fff" opacity=".7"/></svg>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="44" y="6" width="12" height="22" rx="2" fill="${c}"/><path d="M44 28q-12 8-12 22v40h36V50q0-14-12-22z" fill="${c}"/><rect x="34" y="56" width="32" height="20" fill="#f4efe7" opacity=".9"/></svg>`;
+};
+
+const ctrl = (id, small) => {
+  const q = cart[id] || 0;
+  if (!q && !small) return `<button class="add" type="button" data-add="${esc(id)}">Adicionar</button>`;
+  return `<div class="qty"><button type="button" data-dec="${esc(id)}" aria-label="Menos">−</button><span>${q}</span><button type="button" data-add="${esc(id)}" aria-label="Mais">+</button></div>`;
+};
+
+const drawCats = () => {
+  const cats = ['Todos', ...new Set(C.produtos.map(p => p.categoria))];
+  $('#cats').innerHTML = cats.map(c => `<button class="chip" type="button" data-c="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join('');
+};
+
+const drawGrid = () => {
+  if (!C) return;
+  const q = $('#q').value.trim().toLowerCase();
+  const list = C.produtos.filter(p => (cat === 'Todos' || p.categoria === cat) && p.nome.toLowerCase().includes(q));
+  $('#grid').innerHTML = list.length ? list.map(p => `<article class="p">${pic(forma(p.categoria), cor(p.id))}<span class="badge">${esc(p.categoria)}</span><h3>${esc(p.nome)}</h3><div class="row"><span class="price">${eur(p.preco)}</span>${ctrl(p.id)}</div></article>`).join('') : '<p class="msg">Nenhum produto encontrado.</p>';
+};
+
+const calc = () => {
+  const items = C ? C.produtos.filter(p => cart[p.id]) : [];
+  const sub = items.reduce((s, p) => s + p.preco * cart[p.id], 0);
+  const z = C && C.zonas[+$('#zona').value];
+  const fee = !items.length || !z || sub >= C.config.gratis ? 0 : z.taxa;
+  return {items, sub, z, fee, tot: sub + fee};
+};
+
+const drawCart = () => {
+  if (!C) return;
+  const {items, sub, z, fee, tot} = calc();
+  $('#cart').innerHTML = items.length ? items.map(p => `<div class="line"><div><div>${esc(p.nome)}</div><div class="small">${eur(p.preco * cart[p.id])}</div></div>${ctrl(p.id, 1)}</div>`).join('') : '<p class="empty">Ainda não escolheste produtos.</p>';
+  $('#zinfo').textContent = z ? `Taxa ${eur(z.taxa)} · chega em ${z.tempo}` : '';
+  $('#sSub').textContent = eur(sub);
+  $('#sFee').textContent = !items.length ? '—' : fee === 0 ? 'Grátis' : eur(fee);
+  $('#sTot').textContent = eur(tot);
+  const falta = C.config.minimo - sub;
+  $('#aviso').textContent =
+    !C.config.aberto ? 'A loja está fechada de momento.' :
+    items.length && falta > 0 ? `Pedido mínimo de ${eur(C.config.minimo)}. Faltam ${eur(falta)}.` :
+    items.length && fee > 0 ? `Faltam ${eur(C.config.gratis - sub)} para a entrega ser grátis.` : '';
+  const ok = ['nome', 'tel', 'morada'].every(id => $('#' + id).value.trim());
+  $('#go').disabled = !(C.config.aberto && items.length && falta <= 0 && z && $('#idade').checked && ok && !aEnviar);
+  const n = items.reduce((a, p) => a + cart[p.id], 0);
+  $('#barra').classList.toggle('on', n > 0 && $('#formArea').style.display !== 'none');
+  $('#bQt').textContent = n === 1 ? '1 artigo' : n + ' artigos';
+  $('#bTot').textContent = eur(tot);
+  $('#go').textContent = aEnviar ? 'A enviar…' : `Confirmar encomenda · ${eur(tot)}`;
+};
+
+const tudo = () => {
+  // remove do carrinho produtos que já não existem no catálogo
+  if (C) for (const id of Object.keys(cart)) if (!C.produtos.some(p => p.id === id)) delete cart[id];
+  drawGrid(); drawCart(); guarda.por('carrinho', cart);
+};
+
+const aplicar = c => {
+  C = c;
+  $('#estado').textContent = c.config.aberto ? `Aberto ${c.config.horario}` : 'Fechado agora';
+  $('#fechado').style.display = c.config.aberto ? 'none' : 'block';
+  $('#fHor').textContent = 'Entregas ' + c.config.horario;
+  $('#fTel').textContent = c.config.contacto;
+  $('#zona').innerHTML = c.zonas.map((z, i) => `<option value="${i}">${esc(z.nome)} · ${eur(z.taxa)}</option>`).join('');
+  const d = guarda.ler('dados', {});
+  for (const k of ['nome', 'tel', 'morada']) if (d[k]) $('#' + k).value = d[k];
+  if (d.pag) $('#pag').value = d.pag;
+  if (d.zona != null && d.zona < c.zonas.length) $('#zona').value = d.zona;
+  drawCats(); tudo();
+};
+
+const carregar = async () => {
+  try {
+    const r = await fetch(SERVIDOR + '?acao=catalogo');
+    const c = await r.json();
+    if (!c.produtos) throw new Error('resposta inválida');
+    aplicar(c);
+  } catch (e) {
+    $('#estado').textContent = 'Sem ligação';
+    $('#grid').innerHTML = '<p class="msg">Não foi possível carregar os produtos. <button class="chip" type="button" id="retry">Tentar de novo</button></p>';
+  }
+};
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'barra') { $('aside').scrollIntoView({behavior: 'smooth'}); return; }
+  if (b.id === 'retry') { $('#grid').innerHTML = '<p class="msg">A carregar produtos…</p>'; carregar(); }
+  if (b.dataset.c) { cat = b.dataset.c; drawCats(); drawGrid(); }
+  if (b.dataset.add) { cart[b.dataset.add] = Math.min(99, (cart[b.dataset.add] || 0) + 1); tudo(); }
+  if (b.dataset.dec) { const id = b.dataset.dec; cart[id]--; if (cart[id] <= 0) delete cart[id]; tudo(); }
+});
+$('#q').addEventListener('input', drawGrid);
+for (const id of ['zona', 'idade', 'nome', 'tel', 'morada']) $('#' + id).addEventListener('input', drawCart);
+$('#zona').addEventListener('change', drawCart);
+
+$('#f').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (aEnviar || $('#go').disabled) return;
+  const {items, z} = calc();
+  aEnviar = true; $('#erro').textContent = ''; drawCart();
+  const pedido = {
+    acao: 'nova',
+    itens: items.map(p => ({id: p.id, qtd: cart[p.id]})),
+    zona: z.nome,
+    nome: $('#nome').value.trim(), telemovel: $('#tel').value.trim(), morada: $('#morada').value.trim(),
+    pagamento: $('#pag').value, obs: $('#obs').value.trim(), maior18: true
+  };
+  try {
+    const r = await fetch(SERVIDOR, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(pedido)});
+    const res = await r.json();
+    if (!res.ok) throw new Error(res.erro || 'Não foi possível enviar a encomenda.');
+    guarda.por('dados', {nome: pedido.nome, tel: pedido.telemovel, morada: pedido.morada, pag: pedido.pagamento, zona: +$('#zona').value});
+    $('#dNum').textContent = 'N.º ' + res.numero;
+    $('#dTot').textContent = 'Total a pagar na entrega: ' + eur(Number(res.total));
+    $('#dTxt').textContent = 'Vamos ligar-te para confirmar. Dúvidas: ' + C.config.contacto;
+    $('#formArea').style.display = 'none';
+    $('#done').style.display = 'block';
+    $('#done').scrollIntoView({behavior: 'smooth', block: 'center'});
+    cart = {}; $('#obs').value = ''; $('#idade').checked = false;
+  } catch (err) {
+    $('#erro').textContent = err.message && !/fetch|network|json/i.test(err.message)
+      ? err.message
+      : 'Sem ligação. Tenta de novo ou liga para ' + (C ? C.config.contacto : 'a loja') + '.';
+  }
+  aEnviar = false; tudo();
+});
+
+$('#nova').addEventListener('click', () => {
+  $('#done').style.display = 'none'; $('#formArea').style.display = 'block';
+  window.scrollTo({top: 0, behavior: 'smooth'});
+});
+
+carregar();
+}
+</script>
+</body>
+</html>
