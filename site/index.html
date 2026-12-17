@@ -298,6 +298,8 @@ footer a{color:var(--ink)}
 
 <script>
 {
+const BASE_PADRAO = {lat: 41.4867, lng: -8.3424}; // Caldas das Taipas (usado se o servidor não indicar outro)
+const KM_PADRAO = [3, 6, 10];                    // limites das zonas, se a folha não os tiver
 const SERVIDOR = 'https://script.google.com/macros/s/AKfycbziynESVi3fJcLsC6nQsZ04cw3Q7v9PswAT9iYHjg6eD_l_CyCws3zMtL3y9pBdz6xv/exec';
 const PAGAMENTOS = [['MB WAY', 'Pagas no telemóvel quando chegarmos'], ['Multibanco (TPA)', 'Cartão no terminal do estafeta'], ['Dinheiro', 'Leva trocos se possível']];
 
@@ -420,7 +422,11 @@ const tudo = () => {
 
 const abrir = () => { $('#painel').classList.add('aberto'); $('#veu').classList.add('on'); document.body.style.overflow = 'hidden'; desenharPainel(); };
 const fechar = () => { $('#painel').classList.remove('aberto'); $('#veu').classList.remove('on'); document.body.style.overflow = ''; desenharPainel(); };
-const irPara = p => { passo = p; $('#erro').textContent = ''; desenharPainel(); $('.pCorpo').scrollTop = 0; };
+let gpsPedido = false;
+const irPara = p => {
+  passo = p; $('#erro').textContent = ''; desenharPainel(); $('.pCorpo').scrollTop = 0;
+  if (p === 2 && !gps && !gpsPedido) { gpsPedido = true; $('#gps').click(); }
+};
 
 let tt;
 const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 1400); };
@@ -439,7 +445,8 @@ const aplicar = c => {
   if (tempos.length) $('#fTempo').textContent = tempos[0].split(/[–-]/)[0].trim() + ' a ' + tempos[tempos.length - 1].split(/[–-]/).pop().trim();
   $('#zonas').innerHTML = c.zonas.map((z, i) => `<button class="op" type="button" role="radio" data-zona="${i}"><span class="r"></span><span class="t">${esc(z.nome)}<small>Chega em ${esc(z.tempo)}</small></span><span class="v">${eur(z.taxa)}</span></button>`).join('');
   for (const k of ['nome', 'tel', 'morada', 'porta']) if (dados[k]) $('#' + k).value = dados[k];
-  if (!c.config.base || !c.zonas.some(z => z.km > 0)) $('#gps').style.display = 'none';
+  if (!c.config.base) c.config.base = BASE_PADRAO;
+  if (!c.zonas.some(z => z.km > 0)) c.zonas.forEach((z, i) => { z.km = KM_PADRAO[i] || 0; });
   if (dados.zona != null && dados.zona < c.zonas.length) zona = dados.zona;
   desenharCats(); tudo();
 };
