@@ -13,13 +13,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
+      - name: Testar servidor
+        run: |
+          URL=$(grep '^URL_ENCOMENDAS=' gradle.properties | cut -d= -f2-)
+          echo "Catálogo:"; curl -sL -m 30 "$URL?acao=catalogo" | head -c 1500; echo
+          echo "Código da loja:"; curl -sL -m 30 "$URL?acao=encomendas&token=errado" | head -c 200; echo
+        continue-on-error: true
       - name: Compilar APKs
         run: gradle assembleClienteRelease assembleLojaRelease --no-daemon --stacktrace
       - name: Preparar ficheiros
