@@ -7,8 +7,8 @@
 
 const TOKEN_LOJA = 'MUDA-ESTE-CODIGO';     // código secreto para entrar na app Loja
 const WHATSAPP_LOJA = '+351937756659';      // recebe os avisos de encomenda
-const CALLMEBOT_APIKEY = '';
-const NTFY_TOPICO = 'bap-4442c2hvamdql4ne2boq';      // canal de avisos instantâneos da app Loja                // APIKEY do CallMeBot (vazio = sem WhatsApp)
+const CALLMEBOT_APIKEY = '';                // APIKEY do CallMeBot (vazio = sem WhatsApp)
+const NTFY_TOPICO = 'bap-4442c2hvamdql4ne2boq'; // canal de avisos instantâneos da app Loja
 
 const FUSO = 'Europe/Lisbon';
 const COLUNAS = ['Data', 'N.º', 'Estado', 'Nome', 'Telemóvel', 'Morada', 'Zona',
