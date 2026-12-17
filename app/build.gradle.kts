@@ -5,6 +5,7 @@ plugins {
 }
 
 val urlEncomendas = (project.findProperty("URL_ENCOMENDAS") as String?)?.trim() ?: ""
+val ntfyTopico = (project.findProperty("NTFY_TOPICO") as String?)?.trim() ?: ""
 
 android {
     namespace = "pt.bebidasaporta"
@@ -17,6 +18,7 @@ android {
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         buildConfigField("String", "URL_ENCOMENDAS", "\"$urlEncomendas\"")
+        buildConfigField("String", "NTFY_TOPICO", "\"$ntfyTopico\"")
     }
 
     signingConfigs {

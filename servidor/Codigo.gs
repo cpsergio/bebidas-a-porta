@@ -7,7 +7,8 @@
 
 const TOKEN_LOJA = 'MUDA-ESTE-CODIGO';     // código secreto para entrar na app Loja
 const WHATSAPP_LOJA = '+351937756659';      // recebe os avisos de encomenda
-const CALLMEBOT_APIKEY = '';                // APIKEY do CallMeBot (vazio = sem WhatsApp)
+const CALLMEBOT_APIKEY = '';
+const NTFY_TOPICO = 'bap-4442c2hvamdql4ne2boq';      // canal de avisos instantâneos da app Loja                // APIKEY do CallMeBot (vazio = sem WhatsApp)
 
 const FUSO = 'Europe/Lisbon';
 const COLUNAS = ['Data', 'N.º', 'Estado', 'Nome', 'Telemóvel', 'Morada', 'Zona',
@@ -191,6 +192,17 @@ function avisar(numero, total, corpo) {
     MailApp.sendEmail(Session.getEffectiveUser().getEmail(),
       'Encomenda ' + numero + ' · ' + total.toFixed(2) + ' €', corpo);
   } catch (e) {}
+  // Aviso instantâneo para a app Loja (sem dados pessoais do cliente)
+  if (NTFY_TOPICO) {
+    try {
+      UrlFetchApp.fetch('https://ntfy.sh/' + NTFY_TOPICO, {
+        method: 'post',
+        payload: 'Encomenda ' + numero + ' · ' + total.toFixed(2) + ' €',
+        headers: {Title: 'Nova encomenda', Priority: 'high'},
+        muteHttpExceptions: true
+      });
+    } catch (e) {}
+  }
   if (!CALLMEBOT_APIKEY) return;
   try {
     UrlFetchApp.fetch('https://api.callmebot.com/whatsapp.php?phone=' + encodeURIComponent(WHATSAPP_LOJA) +

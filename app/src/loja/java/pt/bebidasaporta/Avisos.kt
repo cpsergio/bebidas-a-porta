@@ -29,13 +29,13 @@ fun criarCanal(ctx: Context) {
 }
 
 @SuppressLint("MissingPermission")
-fun notificar(ctx: Context, n: Int, texto: String) {
+fun notificar(ctx: Context, n: Int, texto: String, id: Int = 1) {
     if (Build.VERSION.SDK_INT >= 33 &&
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
     ) return
     criarCanal(ctx)
     val abrir = PendingIntent.getActivity(
-        ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        ctx, id, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
     val aviso = NotificationCompat.Builder(ctx, CANAL)
@@ -46,8 +46,9 @@ fun notificar(ctx: Context, n: Int, texto: String) {
         .setCategory(NotificationCompat.CATEGORY_MESSAGE)
         .setContentIntent(abrir)
         .setAutoCancel(true)
+        .setDefaults(NotificationCompat.DEFAULT_ALL)
         .build()
-    NotificationManagerCompat.from(ctx).notify(1, aviso)
+    NotificationManagerCompat.from(ctx).notify(id, aviso)
 }
 
 // Verifica encomendas novas de 15 em 15 minutos, mesmo com a app fechada.

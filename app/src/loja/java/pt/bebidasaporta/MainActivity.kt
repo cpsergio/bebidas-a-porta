@@ -8,6 +8,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -76,7 +78,7 @@ fun AppLoja() {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) permissao.launch(Manifest.permission.POST_NOTIFICATIONS)
-        if (token.isNotEmpty()) agendar(ctx)
+        if (token.isNotEmpty()) { agendar(ctx); VigiaService.iniciar(ctx) }
     }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -85,12 +87,14 @@ fun AppLoja() {
                 prefs.edit().putString("token", t).apply()
                 token = t
                 agendar(ctx)
+                VigiaService.iniciar(ctx)
             }
         } else {
             Painel(token, prefs) {
                 prefs.edit().remove("token").apply()
                 token = ""
                 WorkManager.getInstance(ctx).cancelUniqueWork("verificar")
+                VigiaService.parar(ctx)
             }
         }
     }
@@ -179,6 +183,7 @@ private fun Painel(token: String, prefs: SharedPreferences, onSair: () -> Unit) 
                 TextButton(onClick = onSair) { Text("Sair") }
             }
             if (erro != null) Text(erro ?: "", color = Amarelo, fontSize = 14.sp)
+            AvisoBateria()
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                 listOf("Ativas", "Todas").forEach { f -> FilterChip(selected = filtro == f, onClick = { filtro = f }, label = { Text(f) }) }
             }
@@ -255,6 +260,40 @@ private fun CartaoEncomenda(e: Encomenda, mudar: (String) -> Unit) {
                     TextButton(onClick = { mudar("Cancelada") }) { Text("Cancelar", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
+        }
+    }
+}
+
+// Pede ao Android para não "adormecer" a app, para os avisos chegarem na hora.
+@Composable
+private fun AvisoBateria() {
+    val ctx = LocalContext.current
+    val pm = remember { ctx.getSystemService(PowerManager::class.java) }
+    var livre by remember { mutableStateOf(pm.isIgnoringBatteryOptimizations(ctx.packageName)) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(3000)
+            livre = pm.isIgnoringBatteryOptimizations(ctx.packageName)
+        }
+    }
+    if (livre) return
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Amarelo),
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Text("Para receberes avisos com a app fechada", color = Escuro, fontWeight = FontWeight.Bold)
+            Text("Permite que a app funcione em segundo plano sem restrições de bateria.", color = Escuro, fontSize = 14.sp)
+            Button(
+                onClick = {
+                    runCatching {
+                        ctx.startActivity(
+                            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName))
+                        )
+                    }
+                },
+                modifier = Modifier.padding(top = 8.dp)
+            ) { Text("Permitir") }
         }
     }
 }
