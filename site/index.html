@@ -390,8 +390,9 @@ const desenharPainel = () => {
   $('#lista').innerHTML = itens.length ? itens.map(p => `<div class="linha"><div class="n">${esc(p.nome)}<small>${eur(p.preco * cart[p.id])}</small></div>${controlo(p)}</div>`).join('')
     : `<div class="vazioCarr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4h2l2.4 11h11L21 7H6.2"/><circle cx="9" cy="19" r="1.5"/><circle cx="18" cy="19" r="1.5"/></svg><div>O carrinho está vazio.<br>Toca em + para adicionar produtos.</div></div>`;
   const of = $('#oferta');
-  of.style.display = itens.length ? 'block' : 'none';
-  if (itens.length) {
+  const temGratis = C.config.gratis > 0 && C.config.gratis < 999999;
+  of.style.display = itens.length && temGratis ? 'block' : 'none';
+  if (itens.length && temGratis) {
     const g = C.config.gratis;
     of.className = 'oferta' + (sub >= g ? ' ok' : '');
     of.innerHTML = (sub >= g ? '<b>Entrega grátis!</b>' : `Faltam <b>${eur(g - sub)}</b> para a entrega ser grátis`) + `<div class="bar"><b style="width:${Math.min(100, sub / g * 100)}%"></b></div>`;

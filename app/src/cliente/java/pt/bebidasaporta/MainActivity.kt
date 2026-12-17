@@ -338,7 +338,7 @@ private fun Checkout(
             val nota = when {
                 !c.aberto -> "A loja está fechada de momento."
                 itens.isNotEmpty() && falta > 0.0 -> "Pedido mínimo de ${eur(c.minimo)}. Faltam ${eur(falta)}."
-                itens.isNotEmpty() && taxa > 0.0 -> "Faltam ${eur(c.gratis - sub)} para a entrega ser grátis."
+                itens.isNotEmpty() && taxa > 0.0 && c.gratis < 999999 -> "Faltam ${eur(c.gratis - sub)} para a entrega ser grátis."
                 else -> null
             }
             if (nota != null) Text(nota, color = Amarelo, modifier = Modifier.padding(top = 6.dp))
