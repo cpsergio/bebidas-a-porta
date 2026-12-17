@@ -19,7 +19,7 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.7"
+          gradle-version: "8.13"
       - name: Testar servidor
         run: |
           URL=$(grep '^URL_ENCOMENDAS=' gradle.properties | cut -d= -f2-)
@@ -27,19 +27,20 @@ jobs:
           echo "Código da loja:"; curl -sL -m 30 "$URL?acao=encomendas&token=errado" | head -c 200; echo
         continue-on-error: true
       - name: Compilar APKs
-        run: gradle assembleClienteRelease assembleLojaRelease --no-daemon --stacktrace
+        run: gradle assembleClienteRelease assembleLojaRelease bundleClienteRelease --no-daemon --stacktrace
       - name: Preparar ficheiros
         run: |
           mkdir saida
           cp app/build/outputs/apk/cliente/release/*.apk saida/BebidasAPorta-cliente.apk
           cp app/build/outputs/apk/loja/release/*.apk saida/Loja-encomendas.apk
+          cp app/build/outputs/bundle/clienteRelease/*.aab saida/JaAi-cliente-PlayStore.aab
       - uses: actions/upload-artifact@v4
         with:
           name: apps
-          path: saida/*.apk
+          path: saida/*
       - name: Publicar versão
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Versão 1.0.${{ github.run_number }}
-          files: saida/*.apk
+          files: saida/*

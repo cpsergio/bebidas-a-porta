@@ -9,12 +9,11 @@ val ntfyTopico = (project.findProperty("NTFY_TOPICO") as String?)?.trim() ?: ""
 
 android {
     namespace = "pt.bebidasaporta"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "pt.bebidasaporta"
         minSdk = 26
-        targetSdk = 34
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         buildConfigField("String", "URL_ENCOMENDAS", "\"$urlEncomendas\"")
@@ -42,11 +41,13 @@ android {
         create("cliente") {
             dimension = "app"
             applicationIdSuffix = ".cliente"
+            targetSdk = 36
             resValue("string", "app_name", "Já Aí")
         }
         create("loja") {
             dimension = "app"
             applicationIdSuffix = ".loja"
+            targetSdk = 34
             resValue("string", "app_name", "Já Aí · Loja")
         }
     }
