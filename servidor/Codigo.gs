@@ -443,7 +443,6 @@ function dados(nome) {
   return f.getRange(2, 1, f.getLastRow() - 1, f.getLastColumn()).getValues();
 }
 
-// Evita que texto escrito pelo cliente seja lido como fórmula na folha.
 // Telemóvel português (9 dígitos, começa por 9 ou 2) ou internacional (+ e 8 a 15 dígitos).
 function telefoneValido(v) {
   const s = String(v || '').replace(/[\s().-]/g, '');
@@ -473,6 +472,7 @@ function dentroDoHorario(h, agora) {
   return ini < fim ? (t >= ini && t < fim) : (t >= ini || t < fim);
 }
 
+// Evita que texto escrito pelo cliente seja lido como fórmula na folha.
 function limpo(v, max) {
   let s = String(v || '').trim().slice(0, max);
   if (/^[=+\-@]/.test(s)) s = "'" + s;
