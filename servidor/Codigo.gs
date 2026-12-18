@@ -12,7 +12,7 @@ const NTFY_TOPICO = 'bap-4442c2hvamdql4ne2boq'; // canal de avisos instantâneos
 
 const FUSO = 'Europe/Lisbon';
 const COLUNAS = ['Data', 'N.º', 'Estado', 'Nome', 'Telemóvel', 'Morada', 'Zona',
-  'Produtos', 'Subtotal €', 'Entrega €', 'Total €', 'Pagamento', 'Obs.', 'Maior de 18', 'Localização'];
+  'Produtos', 'Subtotal €', 'Entrega €', 'Total €', 'Pagamento', 'Obs.', 'Maior de 18', 'Localização', 'NIF'];
 const ESTADOS = ['Nova', 'Aceite', 'A caminho', 'Entregue', 'Cancelada'];
 const PAGAMENTOS = ['MB WAY', 'Multibanco (TPA)', 'Dinheiro'];
 const COL_PRODUTOS = ['ID', 'Nome', 'Categoria', 'Preço €', 'Ativo', 'Imagem', 'Ícone'];
@@ -174,10 +174,24 @@ function nova(p) {
 function novaEncomenda(p) {
   const cat = catalogo();
   if (!cat.config.aberto) return {res: {erro: 'A loja está fechada de momento.'}};
+  if (!dentroDoHorario(cat.config.horario)) return {res: {erro: 'Só aceitamos encomendas no horário ' + cat.config.horario + '.'}};
+  // A confirmação de idade tem de vir explícita do cliente; fica registada com a hora.
   if (p.maior18 !== true) return {res: {erro: 'É preciso confirmar que tens 18 anos ou mais.'}};
 
-  const nome = limpo(p.nome, 80), tel = limpo(p.telemovel, 30), morada = limpo(p.morada, 200);
-  if (!nome || !tel || !morada) return {res: {erro: 'Preenche nome, telemóvel e morada.'}};
+  const nome = limpo(p.nome, 80), morada = limpo(p.morada, 200);
+  const tel = telefoneValido(p.telemovel);
+  if (!nome || !morada) return {res: {erro: 'Preenche nome, telemóvel e morada.'}};
+  if (!tel) return {res: {erro: 'O número de telemóvel não parece válido.'}};
+  let nif = '';
+  if (p.nif !== undefined && String(p.nif).trim() !== '') {
+    nif = String(p.nif).replace(/\D/g, '');
+    if (!nifValido(nif)) return {res: {erro: 'O NIF indicado não é válido.'}};
+  }
+  // No máximo 3 encomendas por telemóvel em 30 minutos (evita abusos).
+  const cache = CacheService.getScriptCache();
+  const chaveTel = 'tel_' + tel.replace(/\D/g, '');
+  const feitas = Number(cache.get(chaveTel) || 0);
+  if (feitas >= 3) return {res: {erro: 'Já recebemos várias encomendas deste número. Liga-nos se precisares: ' + cat.config.contacto}};
 
   // O preço é sempre recalculado aqui, com os preços da folha Produtos.
   const porId = {};
@@ -187,24 +201,23 @@ function novaEncomenda(p) {
   (p.itens || []).forEach(it => {
     const pr = porId[String(it.id)];
     const q = Math.floor(Number(it.qtd));
-    if (pr && q > 0 && q <= 99) { sub += pr.preco * q; linhas.push(q + '× ' + pr.nome); }
+    if (pr && isFinite(pr.preco) && pr.preco > 0 && q > 0 && q <= 99) { sub += pr.preco * q; linhas.push(q + '× ' + pr.nome); }
   });
   if (!linhas.length) return {res: {erro: 'A encomenda está vazia.'}};
   sub = Math.round(sub * 100) / 100;
   if (sub < cat.config.minimo) return {res: {erro: 'O pedido mínimo é de ' + cat.config.minimo.toFixed(2) + ' €.'}};
 
-  // Se o cliente usou o GPS, a zona é calculada aqui pela distância (não confiamos na escolha da app).
-  let zona = null, local = '', km = null;
+  // A zona e o custo de entrega são sempre calculados aqui pela distância (não confiamos no browser).
   const lat = Number(p.lat), lng = Number(p.lng);
-  if (p.lat !== undefined && isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && cat.config.base) {
-    km = distanciaKm(cat.config.base.lat, cat.config.base.lng, lat, lng);
-    zona = zonaPorDistancia(cat.zonas, km);
-    if (!zona) return {res: {erro: 'A tua morada fica fora da nossa área de entrega (' + km.toFixed(1) + ' km).'}};
-    local = lat.toFixed(6) + ',' + lng.toFixed(6);
-  } else {
-    zona = cat.zonas.find(z => z.nome === p.zona);
+  const base = cat.config.base || {lat: 41.4867, lng: -8.3424};
+  if (p.lat === undefined || p.lat === null || p.lat === '' || !isFinite(lat) || !isFinite(lng) ||
+      Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    return {res: {erro: 'Não conseguimos localizar a morada. Usa a localização ou confirma a morada e tenta de novo.'}};
   }
-  if (!zona) return {res: {erro: 'Escolhe uma zona de entrega.'}};
+  const km = distanciaKm(base.lat, base.lng, lat, lng);
+  const zona = zonaPorDistancia(cat.zonas, km);
+  if (!zona) return {res: {erro: 'A tua morada fica fora da nossa área de entrega (' + km.toFixed(1) + ' km).'}};
+  const local = lat.toFixed(6) + ',' + lng.toFixed(6);
   const taxa = sub >= cat.config.gratis ? 0 : zona.taxa;
   const total = Math.round((sub + taxa) * 100) / 100;
   const pag = PAGAMENTOS.indexOf(p.pagamento) >= 0 ? p.pagamento : 'Dinheiro';
@@ -215,8 +228,12 @@ function novaEncomenda(p) {
   props.setProperty('seq', String(seq));
   const numero = 'B' + String(seq).padStart(4, '0');
 
-  folha('Encomendas').appendRow([new Date(), numero, 'Nova', nome, "'" + tel, morada, zona.nome,
-    linhas.join('; '), sub, taxa, total, pag, obs, 'sim', local]);
+  const agora = new Date();
+  const confirmou = 'sim · ' + Utilities.formatDate(agora, FUSO, 'dd/MM/yyyy HH:mm:ss') +
+    (p.maior18Em ? ' (no telemóvel: ' + limpo(p.maior18Em, 30) + ')' : '');
+  folha('Encomendas').appendRow([agora, numero, 'Nova', nome, "'" + tel, morada, zona.nome,
+    linhas.join('; '), sub, taxa, total, pag, obs, confirmou, local, nif ? "'" + nif : '']);
+  cache.put(chaveTel, String(feitas + 1), 1800);
 
   const corpo = [
     'Nova encomenda ' + numero, '',
@@ -224,7 +241,8 @@ function novaEncomenda(p) {
     'Total: ' + total.toFixed(2) + ' € (entrega ' + taxa.toFixed(2) + ' €)',
     'Pagamento: ' + pag, '',
     'Nome: ' + nome, 'Telemóvel: ' + tel, 'Morada: ' + morada,
-    'Zona: ' + zona.nome + (km !== null ? ' (' + km.toFixed(1) + ' km, por GPS)' : ''),
+    'Zona: ' + zona.nome + ' (' + km.toFixed(1) + ' km)',
+    nif ? 'NIF: ' + nif : '',
     local ? 'Mapa: https://maps.google.com/?q=' + local : '',
     obs ? 'Obs.: ' + obs : ''
   ].join('\n');
@@ -258,7 +276,7 @@ function listar() {
     data: r[0] instanceof Date ? Utilities.formatDate(r[0], FUSO, 'dd/MM HH:mm') : String(r[0]),
     numero: String(r[1]), estado: String(r[2]), nome: String(r[3]), telemovel: String(r[4]),
     morada: String(r[5]), zona: String(r[6]), produtos: String(r[7]), total: Number(r[10]),
-    pagamento: String(r[11]), obs: String(r[12]), local: String(r[14] || '')
+    pagamento: String(r[11]), obs: String(r[12]), local: String(r[14] || ''), nif: String(r[15] || '')
   }));
 }
 
@@ -426,6 +444,35 @@ function dados(nome) {
 }
 
 // Evita que texto escrito pelo cliente seja lido como fórmula na folha.
+// Telemóvel português (9 dígitos, começa por 9 ou 2) ou internacional (+ e 8 a 15 dígitos).
+function telefoneValido(v) {
+  const s = String(v || '').replace(/[\s().-]/g, '');
+  if (/^(\+351|00351)?[29]\d{8}$/.test(s)) return s.replace(/^00351/, '+351');
+  if (/^(\+|00)[1-9]\d{7,14}$/.test(s)) return s.replace(/^00/, '+');
+  return '';
+}
+
+function nifValido(n) {
+  if (!/^[1235689]\d{8}$/.test(n) && !/^(45|70|71|72|74|75|77|79|90|91|98|99)\d{7}$/.test(n)) return false;
+  let soma = 0;
+  for (let i = 0; i < 8; i++) soma += Number(n[i]) * (9 - i);
+  const resto = soma % 11;
+  const dig = resto < 2 ? 0 : 11 - resto;
+  return dig === Number(n[8]);
+}
+
+// Lê um horário como "22h–7h" ou "21h30-5h" e diz se a hora atual (Lisboa) está dentro.
+// Se o horário não estiver neste formato, não bloqueia.
+function dentroDoHorario(h, agora) {
+  const m = /(\d{1,2})\s*h\s*(\d{2})?\s*[–—-]\s*(\d{1,2})\s*h\s*(\d{2})?/i.exec(String(h || ''));
+  if (!m) return true;
+  const ini = Number(m[1]) * 60 + Number(m[2] || 0), fim = Number(m[3]) * 60 + Number(m[4] || 0);
+  const d = agora || new Date();
+  const t = Number(Utilities.formatDate(d, FUSO, 'H')) * 60 + Number(Utilities.formatDate(d, FUSO, 'm'));
+  if (ini === fim) return true;
+  return ini < fim ? (t >= ini && t < fim) : (t >= ini || t < fim);
+}
+
 function limpo(v, max) {
   let s = String(v || '').trim().slice(0, max);
   if (/^[=+\-@]/.test(s)) s = "'" + s;

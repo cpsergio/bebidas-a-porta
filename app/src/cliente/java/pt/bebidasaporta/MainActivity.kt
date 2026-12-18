@@ -122,6 +122,21 @@ fun AppCliente() {
     var maior by remember { mutableStateOf(prefs.getBoolean("maior18", false)) }
     var numero by remember { mutableStateOf("") }
     var total by remember { mutableStateOf(0.0) }
+    var pedirApagar by remember { mutableStateOf(false) }
+    if (pedirApagar) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pedirApagar = false },
+            title = { Text("Apagar os teus dados?") },
+            text = { Text("Apagamos o nome, telemóvel, morada e carrinho guardados neste telemóvel.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    prefs.edit().remove("nome").remove("tel").remove("morada").remove("porta").remove("pag").apply()
+                    carrinho.clear(); pedirApagar = false
+                }) { Text("Apagar") }
+            },
+            dismissButton = { TextButton(onClick = { pedirApagar = false }) { Text("Cancelar") } }
+        )
+    }
 
     fun carregar() {
         scope.launch {
@@ -150,7 +165,7 @@ fun AppCliente() {
     val c = catalogo
     when {
         c == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        passo == 0 -> Loja(c, carrinho, aviso, onRecarregar = { carregar() }) { passo = 1 }
+        passo == 0 -> Loja(c, carrinho, aviso, onRecarregar = { carregar() }, onApagar = { pedirApagar = true }) { passo = 1 }
         passo == 4 -> Feito(numero, total, c.contacto) { passo = 0 }
         else -> Encomenda(c, carrinho, prefs, passo, irPara = { passo = it }) { n, t ->
             numero = n; total = t; carrinho.clear(); passo = 4
@@ -198,6 +213,7 @@ private fun Loja(
     carrinho: SnapshotStateMap<String, Int>,
     aviso: String?,
     onRecarregar: () -> Unit,
+    onApagar: () -> Unit,
     onVer: () -> Unit
 ) {
     val cats = remember(c) { listOf("Todos") + c.produtos.map { it.categoria }.distinct() }
@@ -292,6 +308,12 @@ private fun Loja(
                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                 )
+                Text(
+                    "Sergio Emanuel Lobo Neto Ferreira (Já Aí) · NIF 261041762 · São Estêvão de Briteiros, Guimarães · geral@jaai.pt · Preços com IVA incluído",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                )
+                TextButton(onClick = onApagar, modifier = Modifier.fillMaxWidth()) { Text("Apagar os meus dados deste aparelho", fontSize = 13.sp) }
             }
         }
         if (n > 0) {
@@ -330,6 +352,8 @@ private fun Encomenda(
     var obs by remember { mutableStateOf("") }
     var pag by remember { mutableStateOf(prefs.getString("pag", PAGAMENTOS[0].first) ?: PAGAMENTOS[0].first) }
     var maior by remember { mutableStateOf(false) }
+    var maiorEm by remember { mutableStateOf("") }
+    var nif by remember { mutableStateOf("") }
     var destino by remember { mutableStateOf<Destino?>(null) }
     var infoLocal by remember { mutableStateOf<Pair<String, Boolean>?>(null) } // texto, correu bem?
     var aLocalizar by remember { mutableStateOf(false) }
@@ -428,7 +452,10 @@ private fun Encomenda(
                     .put("lat", d.ponto.lat).put("lng", d.ponto.lng)
                     .put("nome", nome.trim()).put("telemovel", tel.trim())
                     .put("morada", morada.trim().replace(Regex("\\s*\\n\\s*"), ", ") + ", " + porta.trim())
-                    .put("pagamento", pag).put("obs", obs.trim()).put("maior18", true).put("pid", id)
+                    .put("pagamento", pag).put("obs", obs.trim())
+                    .put("maior18", maior).put("maior18Em", maiorEm).put("pid", id)
+                val nifLimpo = nif.filter { it.isDigit() }
+                if (nifLimpo.isNotEmpty()) o.put("nif", nifLimpo)
                 val r = try {
                     JSONObject(Api.post(o))
                 } catch (e: Exception) {
@@ -459,6 +486,8 @@ private fun Encomenda(
 
     // estado do botão principal
     val dadosOk = nome.isNotBlank() && tel.isNotBlank() && morada.isNotBlank() && porta.isNotBlank()
+    val nifDigitos = nif.filter { it.isDigit() }
+    val nifMau = nifDigitos.isNotEmpty() && !nifValido(nifDigitos)
     val foraDaArea = destino != null && destino?.zona == null && (destino?.porGps == true || destino?.moradaUsada == chaveMorada)
     val podeAvancar: Boolean
     val textoBotao: String
@@ -470,13 +499,14 @@ private fun Encomenda(
             nota = if (itens.isNotEmpty() && falta > 0) "Pedido mínimo de ${eur(c.minimo)}. Faltam ${eur(falta)}." else null
         }
         2 -> {
-            podeAvancar = dadosOk && !aLocalizar && !foraDaArea
+            podeAvancar = dadosOk && !aLocalizar && !foraDaArea && !nifMau
             textoBotao = if (aLocalizar) "A calcular a entrega…" else if (z != null) "Continuar · entrega ${if (taxa > 0) eur(taxa) else "grátis"}" else "Continuar"
-            nota = if (foraDaArea) "A morada fica fora da nossa área de entrega." else if (!dadosOk) "Preenche nome, telemóvel, morada e n.º da porta." else null
+            nota = if (foraDaArea) "A morada fica fora da nossa área de entrega." else if (!dadosOk) "Preenche nome, telemóvel, morada e n.º da porta."
+                else if (nifMau) "O NIF não parece válido (9 dígitos). Podes deixá-lo em branco." else null
         }
         else -> {
             podeAvancar = c.aberto && maior && !aEnviar && z != null
-            textoBotao = if (aEnviar) "A enviar…" else "Confirmar · ${eur(total)}"
+            textoBotao = if (aEnviar) "A enviar…" else "Encomenda com obrigação de pagar · ${eur(total)}"
             nota = if (!c.aberto) "A loja está fechada de momento." else if (!maior) "Confirma que tens 18 anos ou mais." else null
         }
     }
@@ -553,6 +583,7 @@ private fun Encomenda(
                         Campo("Rua e localidade", morada, linhas = 2) { morada = it }
                         Campo("N.º da porta e andar", porta) { porta = it }
                         Campo("Indicações para o estafeta (opcional)", obs) { obs = it }
+                        Campo("NIF para a fatura (opcional)", nif, KeyboardType.Number) { nif = it.take(11) }
                     }
                 }
                 else -> {
@@ -577,13 +608,19 @@ private fun Encomenda(
                         Linha("Produtos (${artigos(carrinho)})", eur(sub))
                         Linha("Entrega" + (destino?.let { " · " + kmTxt(it.km) } ?: ""), if (taxa > 0) eur(taxa) else "Grátis")
                         Linha("Total", eur(total), grande = true)
+                        Text("Preços finais com IVA incluído. Pagas na entrega.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                        val marcar = { v: Boolean ->
+                            maior = v
+                            maiorEm = if (v) java.text.SimpleDateFormat("dd/MM/yyyy HH:mm:ss", java.util.Locale("pt", "PT")).format(java.util.Date()) else ""
+                        }
                         Row(
-                            Modifier.fillMaxWidth().padding(top = 12.dp).background(Cartao, RoundedCornerShape(14.dp)).clickable { maior = !maior }.padding(6.dp),
+                            Modifier.fillMaxWidth().padding(top = 12.dp).background(Cartao, RoundedCornerShape(14.dp)).clickable { marcar(!maior) }.padding(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Checkbox(checked = maior, onCheckedChange = { maior = it })
+                            Checkbox(checked = maior, onCheckedChange = { marcar(it) })
                             Text("Tenho 18 anos ou mais e mostro o documento de identificação na entrega.")
                         }
+                        Vendedor()
                     }
                 }
             }
@@ -606,6 +643,40 @@ private fun Encomenda(
             ) { Text(textoBotao, fontSize = 17.sp, fontWeight = FontWeight.Black) }
         }
     }
+}
+
+// ---------- identificação do vendedor (obrigatória antes de encomendar) ----------
+
+private const val SITE = "https://jaai.pt"
+
+@Composable
+private fun Vendedor() {
+    val ctx = LocalContext.current
+    fun abrir(url: String) = runCatching {
+        ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(top = 12.dp).border(1.dp, Linha2, RoundedCornerShape(14.dp))
+            .background(Cartao, RoundedCornerShape(14.dp)).padding(12.dp)
+    ) {
+        Text(
+            "Vendedor: Sergio Emanuel Lobo Neto Ferreira (Já Aí) · NIF 261041762 · São Estêvão de Briteiros, Guimarães · geral@jaai.pt",
+            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(onClick = { abrir("$SITE/termos.html") }) { Text("Termos de venda", fontSize = 13.sp) }
+            TextButton(onClick = { abrir("$SITE/privacidade.html") }) { Text("Privacidade", fontSize = 13.sp) }
+            TextButton(onClick = { abrir("https://www.livroreclamacoes.pt/Inicio/") }) { Text("Reclamações", fontSize = 13.sp) }
+        }
+    }
+}
+
+private fun nifValido(n: String): Boolean {
+    if (n.length != 9 || !n.all { it.isDigit() }) return false
+    var s = 0
+    for (i in 0 until 8) s += (n[i] - '0') * (9 - i)
+    val r = s % 11
+    return (if (r < 2) 0 else 11 - r) == n[8] - '0'
 }
 
 // ---------- encomenda recebida ----------

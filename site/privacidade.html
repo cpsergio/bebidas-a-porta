@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Política de privacidade · Já Aí</title>
 <meta name="theme-color" content="#120d18">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<link rel="stylesheet" href="/fontes/fontes.css">
 <link rel="icon" href="/icone-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
@@ -23,19 +25,21 @@ ul{padding-left:20px}
 <main>
 <a class="topo" href="/"><img src="/icone-192.png" alt="">Já Aí</a>
 <h1>Política de privacidade</h1>
-<p class="data">Última atualização: 17 de dezembro de 2026</p>
+<p class="data">Última atualização: 18 de dezembro de 2026</p>
 
 <p>Esta política explica que dados pessoais a Já Aí recolhe quando fazes uma encomenda no site jaai.pt ou na app Já Aí, para que servem e quais são os teus direitos, de acordo com o Regulamento Geral sobre a Proteção de Dados (RGPD).</p>
 
 <h2>Quem é o responsável</h2>
-<p>Já Aí — entregas de bebidas, Caldas das Taipas, Guimarães. Contacto: <a href="tel:+351937756659">937 756 659</a>.</p>
+<p><strong>Sergio Emanuel Lobo Neto Ferreira</strong>, empresário em nome individual, com o nome comercial Já Aí<br>
+NIF 261041762 · São Estêvão de Briteiros, Guimarães<br>
+E-mail: <a href="mailto:geral@jaai.pt">geral@jaai.pt</a> (também para pedidos sobre os teus dados) · Telefone: <a href="tel:+351937756659">937 756 659</a></p>
 
 <h2>Que dados recolhemos</h2>
 <ul>
-<li><strong>Dados da encomenda:</strong> nome, telemóvel, morada (rua, número da porta e andar), indicações para o estafeta, produtos escolhidos, total e forma de pagamento.</li>
+<li><strong>Dados da encomenda:</strong> nome, telemóvel, morada (rua, número da porta e andar), indicações para o estafeta, produtos escolhidos, total, forma de pagamento e, se o indicares, o NIF para a fatura.</li>
 <li><strong>Localização:</strong> só se autorizares, usamos a localização do telemóvel para preencher a morada e calcular a distância e o preço da entrega. As coordenadas seguem com a encomenda para o estafeta te encontrar. Não seguimos a tua localização em segundo plano.</li>
-<li><strong>Confirmação de idade:</strong> registamos que confirmaste ter 18 anos ou mais. Na entrega podemos pedir um documento de identificação, mas não guardamos cópias.</li>
-<li><strong>No teu aparelho:</strong> a app e o site guardam localmente o teu nome, telemóvel e morada para não teres de os escrever de novo. Podes apagá-los limpando os dados da app ou do navegador.</li>
+<li><strong>Confirmação de idade:</strong> registamos que confirmaste ter 18 anos ou mais, com a data e a hora. Na entrega podemos pedir um documento de identificação, mas não guardamos cópias.</li>
+<li><strong>No teu aparelho:</strong> a app e o site guardam localmente o teu nome, telemóvel e morada para não teres de os escrever de novo. Podes apagá-los no botão "Apagar os meus dados deste aparelho", no fim da página da loja, ou limpando os dados da app ou do navegador. O site não usa cookies.</li>
 </ul>
 <p>Não usamos publicidade, não fazemos perfis e não vendemos dados a ninguém.</p>
 
@@ -43,24 +47,28 @@ ul{padding-left:20px}
 <p>Apenas para preparar, entregar e cobrar a tua encomenda, contactar-te sobre ela e cumprir obrigações legais (por exemplo, faturação). A base legal é a execução do contrato de compra e, na faturação, o cumprimento de obrigações legais.</p>
 
 <h2>Com quem partilhamos</h2>
+<p>Estes são todos os serviços externos que o site e a app contactam:</p>
 <ul>
-<li><strong>Google</strong> (Google Workspace / Apps Script): onde as encomendas são registadas.</li>
-<li><strong>ntfy.sh</strong>: serviço que envia o aviso de nova encomenda para o telemóvel da loja.</li>
-<li><strong>OpenStreetMap / Nominatim</strong> e o serviço de localização do teu telemóvel: para converter a localização em morada e vice-versa.</li>
+<li><strong>Google</strong> (Google Apps Script, Google Sheets e Google Drive): recebe e regista as encomendas e guarda as fotografias dos produtos (servidas a partir de lh3.googleusercontent.com). Também envia o aviso por e-mail ao vendedor.</li>
+<li><strong>GitHub</strong> (GitHub Pages): aloja o site jaai.pt. Como qualquer alojamento, regista o endereço IP de quem o visita.</li>
+<li><strong>OpenStreetMap Foundation</strong> (serviço Nominatim): converte a tua localização em morada, ou a morada em coordenadas, para calcular o custo de entrega. Recebe as coordenadas ou a morada escrita e o teu endereço IP.</li>
+<li><strong>ntfy.sh</strong>: envia ao telemóvel da loja um aviso de nova encomenda. O aviso só tem o número e o total da encomenda, sem dados pessoais.</li>
+<li><strong>Na app Android:</strong> o serviço de localização e de moradas do próprio telemóvel (Google, no caso da maioria dos telemóveis Android).</li>
 <li>O programa de faturação certificado, quando emitimos fatura.</li>
 </ul>
+<p>Os tipos de letra estão alojados no próprio site: não são carregados de serviços externos.</p>
 <p>Alguns destes serviços podem tratar dados fora da União Europeia, com as garantias previstas no RGPD.</p>
 
 <h2>Durante quanto tempo</h2>
 <p>Guardamos os dados das encomendas pelo tempo necessário para as entregar e tratar de eventuais reclamações, e os dados de faturação pelo prazo exigido por lei (10 anos). Depois são apagados.</p>
 
 <h2>Os teus direitos</h2>
-<p>Podes pedir acesso, correção ou eliminação dos teus dados, opor-te ao tratamento ou pedir a portabilidade, contactando-nos pelo <a href="tel:+351937756659">937 756 659</a>. Tens também o direito de apresentar queixa à Comissão Nacional de Proteção de Dados (<a href="https://www.cnpd.pt">cnpd.pt</a>).</p>
+<p>Podes pedir acesso, correção ou eliminação dos teus dados, opor-te ao tratamento ou pedir a portabilidade, escrevendo para <a href="mailto:geral@jaai.pt">geral@jaai.pt</a> ou ligando para o <a href="tel:+351937756659">937 756 659</a>. Respondemos no prazo de um mês. Tens também o direito de apresentar queixa à Comissão Nacional de Proteção de Dados (<a href="https://www.cnpd.pt">cnpd.pt</a>).</p>
 
 <h2>Menores</h2>
 <p>O serviço destina-se apenas a maiores de 18 anos. Não vendemos bebidas alcoólicas a menores nem a pessoas visivelmente embriagadas.</p>
 
-<p style="margin-top:36px"><a href="/">← Voltar à loja</a></p>
+<p style="margin-top:36px"><a href="/">← Voltar à loja</a> · <a href="/termos.html">Termos e condições</a> · <a href="https://www.livroreclamacoes.pt/Inicio/" target="_blank" rel="noopener">Livro de Reclamações</a></p>
 </main>
 </body>
 </html>

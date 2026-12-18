@@ -7,8 +7,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22%23ff5b4a%22/%3E%3Cpath%20d%3D%22M286%2C401.0%20C258.1%2C354.5%20177.5%2C292.5%20177.5%2C184.0%20A108.5%2C108.5%200%201%201%20394.5%2C184.0%20C394.5%2C292.5%20313.9%2C354.5%20286%2C401.0%20Z%22%20fill%3D%22%231a0f0d%22/%3E%3Ccircle%20cx%3D%22279.8%22%20cy%3D%22184.0%22%20r%3D%2258.9%22%20fill%3D%22%23f2c14e%22/%3E%3Ccircle%20cx%3D%22307.7%22%20cy%3D%22165.4%22%20r%3D%2249.6%22%20fill%3D%22%231a0f0d%22/%3E%3Crect%20x%3D%2253.5%22%20y%3D%22153.0%22%20width%3D%2289.9%22%20height%3D%2218.6%22%20rx%3D%229.3%22%20fill%3D%22%231a0f0d%22/%3E%3Crect%20x%3D%2272.1%22%20y%3D%22205.7%22%20width%3D%2265.10000000000001%22%20height%3D%2218.6%22%20rx%3D%229.3%22%20fill%3D%22%231a0f0d%22/%3E%3Crect%20x%3D%2290.69999999999999%22%20y%3D%22258.4%22%20width%3D%2240.300000000000004%22%20height%3D%2218.6%22%20rx%3D%229.3%22%20fill%3D%22%231a0f0d%22/%3E%3C/svg%3E">
 <meta name="description" content="Já Aí: entregas noturnas de bebidas em Guimarães. Escolhe, vê logo o custo de entrega e paga à porta.">
 <meta name="theme-color" content="#120d18">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://lh3.googleusercontent.com; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://nominatim.openstreetmap.org; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="stylesheet" href="/fontes/fontes.css">
 <style>
 :root{color-scheme:dark;--bg:#120d18;--bg2:#1a1322;--card:#221a2c;--line:#33293f;--ink:#f6f1ea;--mute:#a89eb4;--acc:#ff5b4a;--sup:#f2c14e;--ok:#5fd18b;--esc:#1a0f0d;--r:20px}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -203,6 +204,9 @@ label.campo{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
 .vol{height:54px;padding:0 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-weight:600}
 .go{flex:1;height:54px;border-radius:16px;background:var(--acc);color:var(--esc);font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px}
 .go:disabled{opacity:.4;cursor:not-allowed}
+.go{line-height:1.15;text-align:center;padding:0 12px}
+.vendedor{margin-top:14px;font-size:13px;line-height:1.5;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.vendedor a,.vendedor b{color:var(--ink)}
 .vazioCarr{text-align:center;color:var(--mute);padding:30px 6px}
 .vazioCarr svg{width:56px;height:56px;margin-bottom:8px;opacity:.6}
 .feito{text-align:center;padding:16px 4px}
@@ -244,13 +248,17 @@ label.campo{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
         <input id="porta" maxlength="40" placeholder="Ex.: 120, 2.º esq.">
         <label class="campo" for="obs">Indicações para o estafeta <span style="color:var(--mute);font-weight:500">(opcional)</span></label>
         <input id="obs" maxlength="200" placeholder="Ex.: tocar no 2.º esq.">
+        <label class="campo" for="nif">NIF para a fatura <span style="color:var(--mute);font-weight:500">(opcional)</span></label>
+        <input id="nif" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="Só se quiseres fatura com NIF">
       </div>
       <div class="passo" data-p="3">
         <h2>Pagamento à porta</h2>
         <div class="opc" id="pags" role="radiogroup" aria-label="Forma de pagamento"></div>
         <h2 style="font-size:18px;margin:20px 0 8px">Resumo</h2>
         <div class="resumo" id="resumo"></div>
+        <p class="sub2" style="margin:8px 0 0">Preços finais com IVA incluído. Pagas na entrega.</p>
         <label class="chk"><input type="checkbox" id="idade"><span>Tenho 18 anos ou mais e mostro o documento de identificação na entrega.</span></label>
+        <div class="vendedor">Vendedor: <b>Sergio Emanuel Lobo Neto Ferreira</b> (Já Aí) · NIF 261041762 · São Estêvão de Briteiros, Guimarães · <a href="mailto:geral@jaai.pt">geral@jaai.pt</a><br>Ao encomendar aceitas os <a href="/termos.html" target="_blank" rel="noopener">termos e condições de venda</a>. Lê também a <a href="/privacidade.html" target="_blank" rel="noopener">política de privacidade</a>.</div>
       </div>
       <div class="passo" data-p="4">
         <div class="feito" role="status">
@@ -292,6 +300,8 @@ label.campo{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
 footer{border-top:1px solid var(--line);padding:26px 16px 110px;text-align:center;color:var(--mute);font-size:14px}
 footer p{margin:4px 0}
 footer a{color:var(--ink)}
+footer .legalId{font-size:13px;max-width:760px;margin:6px auto}
+.apagar{margin-top:8px;color:var(--mute);text-decoration:underline;font-size:13px;padding:10px}
 </style>
 <button class="flutua" id="flutua" type="button"><span class="qt" id="fQt">0</span><span class="tx">Ver carrinho</span><span class="vl" id="fTot">0,00 €</span></button>
 <div class="toast" id="toast" aria-live="polite"></div>
@@ -305,8 +315,11 @@ footer a{color:var(--ink)}
 </div>
 <footer>
   <p><strong style="color:var(--ink)">Já Aí</strong> · bebidas à porta, à noite · Guimarães</p>
-  <p><span id="fHor"></span> · <a id="fTel" href="#"></a></p>
-  <p><a href="/privacidade.html">Política de privacidade</a></p>
+  <p><span id="fHor"></span> · <a id="fTel" href="#"></a> · <a href="mailto:geral@jaai.pt">geral@jaai.pt</a></p>
+  <p class="legalId">Sergio Emanuel Lobo Neto Ferreira (empresário em nome individual) · NIF 261041762 · São Estêvão de Briteiros, Guimarães · Preços com IVA incluído</p>
+  <p><a href="/termos.html">Termos e condições</a> · <a href="/privacidade.html">Privacidade</a> · <a href="https://www.livroreclamacoes.pt/Inicio/" target="_blank" rel="noopener">Livro de Reclamações</a></p>
+  <p class="legalId">Resolução alternativa de litígios: <a href="https://www.triave.pt" target="_blank" rel="noopener">TRIAVE</a> – Centro de Arbitragem de Conflitos de Consumo do Ave, Tâmega e Sousa, Rua Capitão Alfredo Guimarães, 1, 4800-019 Guimarães</p>
+  <p><button type="button" id="apagarDados" class="apagar">Apagar os meus dados deste aparelho</button></p>
 </footer>
 <div id="instalar" role="dialog" aria-label="Instalar a app">
   <button class="x" type="button" aria-label="Fechar">✕</button>
@@ -343,7 +356,13 @@ const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } c
 
 let C = null, cart = ler('carrinho', {}), cat = 'Todos', passo = 1, zona = 0, pag = 'MB WAY', aEnviar = false;
 let gps = null; // {lat, lng, km} quando o cliente usa a localização
-let pidAtual = null;
+let pidAtual = null, idadeEm = null;
+// NIF português: 9 dígitos com dígito de controlo
+const nifOk = n => {
+  if (!/^\d{9}$/.test(n) || !/^[1235689]|^(45|7[0-9]|9[0-9])/.test(n)) return false;
+  let s = 0; for (let i = 0; i < 8; i++) s += +n[i] * (9 - i);
+  const r = s % 11; return (r < 2 ? 0 : 11 - r) === +n[8];
+};
 const pedirJson = (url, op, ms) => {
   const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
   return fetch(url, {...op, signal: c.signal}).then(r => r.json()).finally(() => clearTimeout(t));
@@ -451,13 +470,14 @@ const desenharPainel = () => {
     nota = itens.length && falta > 0 ? `Pedido mínimo de ${eur(C.config.minimo)}. Faltam ${eur(falta)}.` : '';
     txt = itens.length ? `Continuar · ${eur(tot)}` : 'Continuar';
   } else if (passo === 2) {
-    pode = dadosOk && !foraArea && !aLocalizar;
-    nota = foraArea ? 'A morada fica fora da nossa área de entrega.' : dadosOk ? '' : 'Preenche nome, telemóvel, morada e n.º da porta.';
+    const nifTxt = $('#nif').value.replace(/\D/g, ''), nifMau = nifTxt !== '' && !nifOk(nifTxt);
+    pode = dadosOk && !foraArea && !aLocalizar && !nifMau;
+    nota = foraArea ? 'A morada fica fora da nossa área de entrega.' : !dadosOk ? 'Preenche nome, telemóvel, morada e n.º da porta.' : nifMau ? 'O NIF não parece válido (9 dígitos). Podes deixá-lo em branco.' : '';
     txt = aLocalizar ? 'A calcular a entrega…' : z ? `Continuar · entrega ${taxa ? eur(taxa) : 'grátis'}` : 'Continuar';
   } else if (passo === 3) {
     pode = C.config.aberto && $('#idade').checked && !aEnviar;
     nota = !C.config.aberto ? 'A loja está fechada de momento.' : $('#idade').checked ? '' : 'Confirma que tens 18 anos ou mais.';
-    txt = aEnviar ? 'A enviar…' : `Confirmar · ${eur(tot)}`;
+    txt = aEnviar ? 'A enviar…' : `Encomenda com obrigação de pagar · ${eur(tot)}`;
   } else {
     pode = true; txt = 'Fazer nova encomenda';
   }
@@ -540,8 +560,8 @@ document.addEventListener('click', e => {
   if (b.dataset.pag) { pag = b.dataset.pag; desenharPainel(); return; }
 });
 $('#q').addEventListener('input', desenharGrid);
-for (const id of ['nome', 'tel', 'morada', 'porta']) $('#' + id).addEventListener('input', desenharPainel);
-$('#idade').addEventListener('change', desenharPainel);
+for (const id of ['nome', 'tel', 'morada', 'porta', 'nif']) $('#' + id).addEventListener('input', desenharPainel);
+$('#idade').addEventListener('change', () => { idadeEm = $('#idade').checked ? new Date().toLocaleString('pt-PT') : null; desenharPainel(); });
 $('#flutua').addEventListener('click', abrir);
 $('#fechar').addEventListener('click', fechar);
 $('#veu').addEventListener('click', fechar);
@@ -566,8 +586,11 @@ $('#go').addEventListener('click', async () => {
     acao: 'nova', itens: itens.map(p => ({id: p.id, qtd: cart[p.id]})), zona: z.nome,
     nome: $('#nome').value.trim(), telemovel: $('#tel').value.trim(),
     morada: $('#morada').value.trim().replace(/\s*\n\s*/g, ', ') + ', ' + $('#porta').value.trim(),
-    pagamento: pag, obs: $('#obs').value.trim(), maior18: true
+    pagamento: pag, obs: $('#obs').value.trim(),
+    maior18: $('#idade').checked === true, maior18Em: idadeEm || ''
   };
+  const nifEnviar = $('#nif').value.replace(/\D/g, '');
+  if (nifEnviar) pedido.nif = nifEnviar;
   if (gps && !gps.fora) { pedido.lat = gps.lat; pedido.lng = gps.lng; }
   else { aEnviar = false; irPara(2); return; }
   // identificador desta encomenda: se for preciso reenviar, o servidor não a duplica
@@ -587,7 +610,7 @@ $('#go').addEventListener('click', async () => {
     $('#dNum').textContent = 'N.º ' + res.numero;
     $('#dTot').textContent = 'Total a pagar na entrega: ' + eur(Number(res.total));
     $('#dTxt').textContent = 'Vamos ligar-te para confirmar. Dúvidas? Liga ' + C.config.contacto + '.';
-    cart = {}; $('#obs').value = ''; $('#idade').checked = false; pidAtual = null;
+    cart = {}; $('#obs').value = ''; $('#nif').value = ''; $('#idade').checked = false; idadeEm = null; pidAtual = null;
     aEnviar = false; passo = 4; tudo(); $('.pCorpo').scrollTop = 0;
   } else {
     aEnviar = false;
@@ -625,13 +648,6 @@ const localizarMorada = async () => {
     const j = await comTempo(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=pt&accept-language=pt&q=${encodeURIComponent(texto)}`, 8000);
     if (j && j[0]) res = {lat: +j[0].lat, lng: +j[0].lon};
   } catch (e) {}
-  if (!res) {
-    try {
-      const j = await comTempo(`https://photon.komoot.io/api/?limit=1&lang=default&lat=${C.config.base.lat}&lon=${C.config.base.lng}&q=${encodeURIComponent(texto)}`, 8000);
-      const g = j && j.features && j.features[0];
-      if (g) res = {lat: g.geometry.coordinates[1], lng: g.geometry.coordinates[0]};
-    } catch (e) {}
-  }
   aLocalizar = false;
   if (!res) {
     infoGps('Não conseguimos encontrar esta morada. Confirma a rua e a localidade, ou usa a localização do telemóvel.', 'mau');
@@ -660,7 +676,7 @@ const comTempo = (url, ms) => {
   return fetch(url, {signal: c.signal}).then(r => { clearTimeout(t); if (!r.ok) throw new Error(r.status); return r.json(); });
 };
 const juntar = (rua, cp, terra) => [rua, [cp, terra].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-// 1.º OpenStreetMap (Nominatim); se falhar ou não tiver rua, 2.º Photon (também OpenStreetMap)
+// Morada a partir da localização: só OpenStreetMap (Nominatim), declarado na política de privacidade
 const moradaDe = async (lat, lng) => {
   let parcial = null;
   try {
@@ -670,13 +686,6 @@ const moradaDe = async (lat, lng) => {
     const terra = a.village || a.town || a.suburb || a.city_district || a.city || a.municipality || '';
     if (rua) return {rua: juntar(rua, a.postcode, terra), porta: a.house_number || ''};
     if (terra) parcial = {rua: juntar('', a.postcode, terra), porta: a.house_number || '', incompleta: true};
-  } catch (e) {}
-  try {
-    const j = await comTempo(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}&lang=default&limit=1`, 7000);
-    const a = (j.features && j.features[0] && j.features[0].properties) || {};
-    const rua = a.street || (a.type === 'street' ? a.name : '') || '';
-    const terra = a.locality || a.district || a.city || a.county || '';
-    if (rua || terra) return {rua: juntar(rua, a.postcode, terra), porta: a.housenumber || '', incompleta: !rua};
   } catch (e) {}
   return parcial;
 };
@@ -711,6 +720,16 @@ $('#gps').addEventListener('click', () => {
 if (!ler('maior18', false)) $('#gate').classList.add('on');
 $('#gSim').addEventListener('click', () => { gravar('maior18', true); $('#gate').classList.remove('on'); });
 $('#gNao').addEventListener('click', () => { $('#gTit').textContent = 'Lamentamos'; $('#gTxt').textContent = 'Só podemos vender bebidas alcoólicas a maiores de 18 anos.'; $('#gSim').style.display = 'none'; $('#gNao').style.display = 'none'; });
+
+/* apagar os dados guardados neste aparelho */
+$('#apagarDados').addEventListener('click', () => {
+  if (!confirm('Apagar o nome, telemóvel, morada e carrinho guardados neste aparelho?')) return;
+  for (const k of ['dados', 'carrinho', 'maior18', 'jaaiInstalar']) { try { localStorage.removeItem(k); } catch (e) {} }
+  for (const id of ['nome', 'tel', 'morada', 'porta', 'obs', 'nif']) $('#' + id).value = '';
+  cart = {}; gps = null; tudo();
+  try { localStorage.removeItem('carrinho'); } catch (e) {}
+  toast('Dados apagados');
+});
 
 carregar();
 }
